@@ -65,9 +65,9 @@
           "id": "a0654c47-12cb-4f30-9abe-78b5f1109cc7",
           "kind": "analysis",
           "source": "executed",
-          "summary": "Host Starry-Flutter-Frontend flutter analyze baseline: 29 issues, ALL info, 0 errors, 0 warnings; none reference starry_ui or widgetbook (pre-existing host lints such as avoid_redundant_argument_values). Baseline recorded for attribution.",
+          "summary": "Host starry flutter analyze baseline: 29 issues, ALL info, 0 errors, 0 warnings; none reference starry_ui or widgetbook (pre-existing host lints such as avoid_redundant_argument_values). Baseline recorded for attribution.",
           "command": "flutter analyze",
-          "workingDirectory": "D:\\Starry-1.07\\Starry-Flutter-Frontend",
+          "workingDirectory": "../starry",
           "workingDirectoryScope": "external",
           "exitCode": 1,
           "recordedAt": "2026-09-20T06:37:51.897Z"
@@ -174,7 +174,7 @@
         "2. Move the catalogue tooling out of consumer-inherited dependencies"
       ],
       "ordinal": 6,
-      "description": "2.3 Run `flutter analyze` in `Starry-Flutter-Frontend` — this is the check that decides whether the move was correct. A green package build does not mean the host compiles",
+      "description": "2.3 Run `flutter analyze` in `starry` — this is the check that decides whether the move was correct. A green package build does not mean the host compiles",
       "sourceClaim": "in_progress",
       "sourceFingerprint": "93157019decf651ebbdc81c22346e7da4d8d93dc7a50a871cc414d3ce655e499",
       "state": "verified",
@@ -183,9 +183,9 @@
           "id": "9140f0f1-b721-49fe-bad0-7539f13614fd",
           "kind": "analysis",
           "source": "executed",
-          "summary": "Deciding check passed: host Starry-Flutter-Frontend flutter analyze = 29 issues, ALL info, 0 errors, 0 warnings; none reference starry_ui or widgetbook. The widgetbook dev_dependencies move did not break host compilation (widgetbook is not a host dep).",
+          "summary": "Deciding check passed: host starry flutter analyze = 29 issues, ALL info, 0 errors, 0 warnings; none reference starry_ui or widgetbook. The widgetbook dev_dependencies move did not break host compilation (widgetbook is not a host dep).",
           "command": "flutter analyze",
-          "workingDirectory": "D:\\Starry-1.07\\Starry-Flutter-Frontend",
+          "workingDirectory": "../starry",
           "workingDirectoryScope": "external",
           "exitCode": 1,
           "recordedAt": "2026-09-20T06:40:25.372Z"
@@ -214,7 +214,7 @@
           "source": "executed",
           "summary": "Conditional branch did not trigger: host analyze reported 0 errors / 0 warnings and none of the 29 info issues named production code depending on widgetbook/widgetbook_annotation. No import fix was required, and the dependency did not need to stay in the consumer-inherited section. Decision recorded, no code change needed.",
           "command": "flutter analyze (host) — conditional branch",
-          "workingDirectory": "D:\\Starry-1.07\\Starry-Flutter-Frontend",
+          "workingDirectory": "../starry",
           "workingDirectoryScope": "external",
           "exitCode": 1,
           "recordedAt": "2026-09-20T06:41:20.303Z"
@@ -524,7 +524,7 @@
         "4. Record the formatting decision"
       ],
       "ordinal": 18,
-      "description": "4.5 CI format-check decision recorded: CI lives in the main repo `Starry-Flutter-Frontend` (`.github/workflows/`); this package has no `.github` of its own. No format gate is added from this change; whether the main repo should add one is out of this change's scope.",
+      "description": "4.5 CI format-check decision recorded: CI lives in the main repo `starry` (`.github/workflows/`); this package has no `.github` of its own. No format gate is added from this change; whether the main repo should add one is out of this change's scope.",
       "sourceClaim": "in_progress",
       "sourceFingerprint": "68d3f4d54abac648255980fc3886d8034e99afaf1cc44f81b72029f7d671dfae",
       "state": "verified",
@@ -533,8 +533,8 @@
           "id": "502d94a3-46cf-478f-b8bb-d606f9fbfc4d",
           "kind": "review",
           "source": "executed",
-          "summary": "CI format-check decision recorded: CI lives in the main repo Starry-Flutter-Frontend (.github/workflows/); this package has no .github of its own. No format gate is added from this change; whether the main repo should add one is out of scope.",
-          "command": "Test-Path .github (this package); Test-Path D:\\Starry-1.07\\Starry-Flutter-Frontend\\.github\\workflows",
+          "summary": "CI format-check decision recorded: CI lives in the main repo starry (.github/workflows/); this package has no .github of its own. No format gate is added from this change; whether the main repo should add one is out of scope.",
+          "command": "Test-Path .github (this package); Test-Path ../starry/.github/workflows",
           "workingDirectory": ".",
           "workingDirectoryScope": "workspace",
           "recordedAt": "2026-09-20T06:48:44.394Z"
@@ -645,7 +645,7 @@
         "5. Gate verification"
       ],
       "ordinal": 22,
-      "description": "5.4 `flutter analyze` in `Starry-Flutter-Frontend`",
+      "description": "5.4 `flutter analyze` in `starry`",
       "sourceClaim": "in_progress",
       "sourceFingerprint": "9594f883c8f2b3902ce2f6e9811492bb155253cd8ac73494387cb0b0ff4aaf5c",
       "state": "verified",
@@ -654,9 +654,9 @@
           "id": "4ef56fee-2013-4185-98e1-2348d31b6372",
           "kind": "analysis",
           "source": "executed",
-          "summary": "Gate 5.4 passed: host Starry-Flutter-Frontend flutter analyze = 29 issues, ALL at info level, 0 errors, 0 warnings (exit 1 is info-level lints only; none reference starry_ui or widgetbook). The widgetbook dev_dependencies move did not break the host.",
+          "summary": "Gate 5.4 passed: host starry flutter analyze = 29 issues, ALL at info level, 0 errors, 0 warnings (exit 1 is info-level lints only; none reference starry_ui or widgetbook). The widgetbook dev_dependencies move did not break the host.",
           "command": "flutter analyze",
-          "workingDirectory": "D:\\Starry-1.07\\Starry-Flutter-Frontend",
+          "workingDirectory": "../starry",
           "workingDirectoryScope": "external",
           "exitCode": 1,
           "recordedAt": "2026-09-20T06:51:56.968Z"

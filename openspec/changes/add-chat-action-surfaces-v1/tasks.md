@@ -21,4 +21,4 @@
 - [x] 4.1 lib/starry_ui.dart barrel 追加三个新文件 export，消费方可从 package:starry_ui/starry_ui.dart 直接引用
 - [x] 4.2 为三个组件写 Widgetbook use-case（All Variants + Playground），运行 dart run build_runner build --delete-conflicting-outputs 并确认 main.directories.g.dart 重新生成
 - [x] 4.3 starry_ui 全量 flutter analyze（No issues found）与 flutter test 全绿；只对新增文件执行 dart format，不跑全仓 format
-- [x] 4.4 跨仓验证：主工程 D:\Starry-AI\starry 运行 flutter analyze --no-fatal-infos 通过，确认新公开 API 可被主工程解析
+- [x] 4.4 跨仓验证：主工程 ../starry 运行 flutter analyze --no-fatal-infos 通过，确认新公开 API 可被主工程解析

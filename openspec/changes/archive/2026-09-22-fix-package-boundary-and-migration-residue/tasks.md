@@ -8,7 +8,7 @@
 
 - [~] 2.1 Move `widgetbook` and `widgetbook_annotation` from `dependencies` to `dev_dependencies`. `widgetbook_generator` is already correctly placed at `:21`
 - [~] 2.2 Run `flutter pub get` and `flutter analyze` in this package
-- [~] 2.3 Run `flutter analyze` in `Starry-Flutter-Frontend` — this is the check that decides whether the move was correct. A green package build does not mean the host compiles
+- [~] 2.3 Run `flutter analyze` in `starry` — this is the check that decides whether the move was correct. A green package build does not mean the host compiles
 - [~] 2.4 If the host fails, the failure names production code depending on the catalogue tool. Fix that import, or record why the dependency must stay in the consumer-inherited section
 - [~] 2.5 Confirm `dart run build_runner build --delete-conflicting-outputs` still regenerates `main.directories.g.dart`
 - [~] 2.6 Confirm every `*.usecase.dart` still builds — the use-cases stay, only the declaration section moves
@@ -26,13 +26,13 @@
 - [~] 4.2 Decision recorded under delegated engineering authority (not a user adjudication): reformat the package, but as its own isolated commit — never mixed into the manifest edit — per `AGENTS.md` §8.3.
 - [~] 4.3 Honoured by separation, not omission: the package-wide reformat WAS executed, as the isolated commit `adbc462` (76 files). The manifest edit stays in `baf7b7a` and remains reviewable; this task records that the reformat did not land inside the manifest commit.
 - [~] 4.4 No separate OpenSpec change was opened for the reformat: the isolated commit `adbc462` serves that role, and the SDK is pinned at 3.12.2 (recorded in 4.1). No phantom change is fabricated.
-- [~] 4.5 CI format-check decision recorded: CI lives in the main repo `Starry-Flutter-Frontend` (`.github/workflows/`); this package has no `.github` of its own. No format gate is added from this change; whether the main repo should add one is out of this change's scope.
+- [~] 4.5 CI format-check decision recorded: CI lives in the main repo `starry` (`.github/workflows/`); this package has no `.github` of its own. No format gate is added from this change; whether the main repo should add one is out of this change's scope.
 
 ## 5. Gate verification
 
 - [~] 5.1 `flutter analyze` in this package — must report no issues
 - [~] 5.2 `flutter test` in this package — full run, so the test-only source gates execute
 - [~] 5.3 `dart format lib/<only files this change touched>` — not `dart format .`
-- [~] 5.4 `flutter analyze` in `Starry-Flutter-Frontend`
+- [~] 5.4 `flutter analyze` in `starry`
 - [~] 5.5 Confirm no component API, rendering or token changed: `git diff` on `lib/src/theme/starry_tokens.dart` and `app_theme.dart` must be empty
 - [~] 5.6 Confirm no golden moved — this change should touch no pixels

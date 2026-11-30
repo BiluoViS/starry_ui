@@ -1,15 +1,8 @@
 # Barrel export audit — public surface decisions
 
-Measured 2026-09-24 on the current workspace with:
-
-```powershell
-python D:\Starry-1.07\_agent_logs\g3p3_twin_census.py `
-  D:\Starry-1.07\starry `
-  D:\Starry-1.07\starry_ui --barrel
-```
-
-This document records the decision boundary rather than treating every name with
-no direct app reference as dead code.
+This audit, measured on 2026-09-24, covers `lib/starry_ui.dart` and the
+application in the sibling `../starry` checkout. A public name can be necessary
+even when the application does not reference it directly.
 
 ## Method
 
@@ -26,7 +19,7 @@ A zero in the first scope is not sufficient evidence for deletion. Token types,
 parameter enums, extension names, and lower-level primitives can be load-bearing
 without being named by the app.
 
-## Current result
+## Audit result
 
 | Measure | Count |
 | --- | ---: |
@@ -58,5 +51,5 @@ to the lower-level drag/settle implementation.
 
 - Keep the current 121 public names; this audit found no name safe to remove.
 - Do not infer deletability from direct app-consumer counts alone.
-- Re-run the census after any barrel change and inspect declaring-file use before
-  removing a zero-consumer name.
+- After changing the barrel, repeat the reference checks described above and
+  inspect declaring-file use before removing a name without direct consumers.

@@ -49,7 +49,7 @@ compile.
 **Decision: verify against the host application, not just this package.**
 `AGENTS.md` §0 is explicit that a green `flutter test` here does not mean the host compiles. A
 dependency-graph change is exactly the class of edit that can pass locally and break the
-consumer, so the acceptance check runs in `Starry-Flutter-Frontend`.
+consumer, so the acceptance check runs in `starry`.
 
 **Decision: do not reformat in this change.**
 §8.3's reasoning stands: a 79-file diff would bury the three-line manifest edit that is the
@@ -76,7 +76,7 @@ actions, and only the user knows which. Recorded as an open question.
 
 1. Move `widgetbook` and `widgetbook_annotation` from `dependencies` to `dev_dependencies`.
 2. Run `flutter pub get` and `flutter analyze` in this package.
-3. Run `flutter analyze` in `Starry-Flutter-Frontend` — this is the check that matters.
+3. Run `flutter analyze` in `starry` — this is the check that matters.
 4. Confirm the Widgetbook use-cases still build and `build_runner` still generates.
 5. Resolve `lib/src/_migrating/` once its status is known.
 6. Record the formatting decision; if it is to reformat, open a separate change with a pinned
