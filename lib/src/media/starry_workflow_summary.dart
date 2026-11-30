@@ -137,8 +137,9 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
 
     final row = _hasSteps
         ? Semantics(
+            container: true,
             button: true,
-            label: widget.name,
+            expanded: _expanded,
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -230,11 +231,14 @@ class _TimelineRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: tokens.spacing.s1),
-              child: Text(
-                step.label,
-                style: tokens.typography.bodySmall.textStyle.copyWith(
-                  color: s.textSecondary,
-                  fontWeight: FontWeight.w300,
+              child: Semantics(
+                container: true,
+                child: Text(
+                  step.label,
+                  style: tokens.typography.bodySmall.textStyle.copyWith(
+                    color: s.textSecondary,
+                    fontWeight: FontWeight.w300,
+                  ),
                 ),
               ),
             ),

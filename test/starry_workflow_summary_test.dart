@@ -102,6 +102,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+      'exposes disclosure state and each expanded step to semantics',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            _host(
+              const StarryWorkflowSummary(
+                name: 'Ailore',
+                steps: [StarryWorkflowStep(label: 'The request failed')],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          bool? expanded() => tester
+              .getSemantics(find.text('Ailore'))
+              .flagsCollection
+              .isExpanded
+              .toBoolOrNull();
+          final detail = find.bySemanticsLabel('The request failed');
+          expect(expanded(), isFalse);
+          expect(detail, findsNothing);
+
+          await tester.tap(find.text('Ailore'));
+          await tester.pumpAndSettle();
+          expect(expanded(), isTrue);
+          expect(detail, findsOneWidget);
+
+          await tester.tap(find.text('Ailore'));
+          await tester.pumpAndSettle();
+          expect(expanded(), isFalse);
+          expect(detail, findsNothing);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
     testWidgets('live steps collapse once on completion and can reopen', (
       tester,
     ) async {

@@ -87,6 +87,37 @@ Widget _layout({
 
 void main() {
   group('StarryMasterDetailLayout', () {
+    testWidgets('detail navigator cannot hide the adjacent pane semantics', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _pumpAt(
+          tester,
+          const Size(1000, 800),
+          child: StarryMasterDetailLayout(
+            paneVisible: true,
+            onPaneVisibleChanged: (_) {},
+            pane: StarryNavigationPane(
+              sections: _sections,
+              selectedId: 'profile',
+              onItemSelected: (_) {},
+            ),
+            detail: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('detail-route')),
+              ),
+            ),
+          ),
+        );
+        expect(find.bySemanticsLabel('个人资料'), findsOneWidget);
+        expect(find.bySemanticsLabel('模型服务'), findsOneWidget);
+        expect(find.bySemanticsLabel('detail-route'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
+    });
+
     testWidgets('renders side by side at the expanded entry point', (
       tester,
     ) async {

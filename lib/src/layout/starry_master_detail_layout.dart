@@ -98,7 +98,13 @@ class StarryMasterDetailLayout extends StatelessWidget {
       children: [
         SizedBox(width: width, child: pane),
         _Separator(tokens: t),
-        Expanded(child: detail),
+        Expanded(
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: detail,
+          ),
+        ),
       ],
     );
   }

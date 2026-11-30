@@ -347,8 +347,10 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
     );
 
     if (!widget.isToggle) {
+      final isAction = widget.onTap != null || widget.onLongPress != null;
       return Semantics(
-        button: widget.onTap != null || widget.onLongPress != null,
+        container: isAction,
+        button: isAction,
         enabled: widget.enabled,
         selected: widget.selected,
         label: widget.semanticsLabel,

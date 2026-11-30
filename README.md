@@ -6,6 +6,8 @@
 
 Flutter widgets and design tokens for building interfaces with Starry’s visual style. The library includes buttons, forms, tables, empty states, and media pickers.
 
+Master/detail layouts support persistent navigation, keyboard controls and screen readers alongside a nested detail navigator.
+
 ## Quick start
 
 Add the package to your Flutter app’s `pubspec.yaml`:
