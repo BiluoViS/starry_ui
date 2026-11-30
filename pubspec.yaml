@@ -27,9 +27,7 @@ flutter:
     - assets/illustrations/states/empty/no_content.webp
     - fonts/Inter-LICENSE.txt
     - fonts/Outfit-LICENSE.txt
-    - fonts/MiSans-LICENSE.txt
-    - fonts/MiSans-LICENSE.pdf
-    - fonts/MiSans-NOTICE.txt
+    - fonts/SourceHanSans-LICENSE.txt
     - fonts/Twemoji-Mozilla-LICENSE.txt
     - fonts/Twemoji-Mozilla-NOTICE.txt
     - fonts/Apache-2.0.txt
@@ -41,9 +39,9 @@ flutter:
     - family: Inter
       fonts:
         - asset: fonts/Inter-VF.ttf
-    - family: MiSans
+    - family: SourceHanSansSC
       fonts:
-        - asset: fonts/MiSans-VF.ttf
+        - asset: fonts/SourceHanSansSC-VF.ttf
     - family: Twemoji
       fonts:
         - asset: fonts/Twemoji.ttf

@@ -862,25 +862,31 @@ void main() {
       expect(
         titleFallback,
         containsAllInOrder(<String>[
-          'packages/starry_ui/MiSans',
+          'packages/starry_ui/SourceHanSansSC',
           'packages/starry_ui/Twemoji',
         ]),
       );
       expect(
         bodyFallback,
         containsAllInOrder(<String>[
-          'packages/starry_ui/MiSans',
+          'packages/starry_ui/SourceHanSansSC',
           'packages/starry_ui/Twemoji',
         ]),
       );
-      expect(StarryTypography.fontFamilyCjk, 'packages/starry_ui/MiSans');
+      expect(
+        StarryTypography.fontFamilyCjk,
+        'packages/starry_ui/SourceHanSansSC',
+      );
       expect(StarryTypography.fontFamilyEmoji, 'packages/starry_ui/Twemoji');
     });
 
     test('titleLarge textStyle applies Outfit family with fallback', () {
       final style = StarryTypography.standard.titleLarge.textStyle;
       expect(style.fontFamily, 'packages/starry_ui/Outfit');
-      expect(style.fontFamilyFallback, contains('packages/starry_ui/MiSans'));
+      expect(
+        style.fontFamilyFallback,
+        contains('packages/starry_ui/SourceHanSansSC'),
+      );
       expect(style.fontFamilyFallback, contains('packages/starry_ui/Twemoji'));
     });
   });

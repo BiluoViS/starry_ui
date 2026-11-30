@@ -481,7 +481,7 @@ class StarryTypography {
   /// CJK font family (single track, differentiated by weight only).
   static const String fontFamilyCjk = kIsWeb
       ? 'Starry Sans Core'
-      : 'packages/starry_ui/MiSans';
+      : 'packages/starry_ui/SourceHanSansSC';
 
   /// Shared fallback chain uses the bundled CJK and emoji platform families.
   /// Applied to every ramp entry so mixed CN / EN / emoji text renders

@@ -28,4 +28,4 @@ Widget saveButton(VoidCallback onSave) =>
 
 ## 许可证
 
-Starry UI 的代码使用 [Apache 2.0](LICENSE)。随包提供的字体遵循 [`fonts/`](fonts/) 中各自的许可条款。
+Starry UI 的代码使用 [Apache 2.0](LICENSE)。随包提供的字体遵循 [`fonts/`](fonts/) 中各自的许可条款。原生中日韩字体为未经修改的 [Adobe 思源黑体 SC 可变字体 2.005R](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R)，按 [SIL 开放字体许可证 1.1](fonts/SourceHanSans-LICENSE.txt) 分发。

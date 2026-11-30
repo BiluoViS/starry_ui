@@ -16,7 +16,7 @@ void main() {
       );
       expect(
         StarryTypography.fontFamilyCjk,
-        kIsWeb ? 'Starry Sans Core' : 'packages/starry_ui/MiSans',
+        kIsWeb ? 'Starry Sans Core' : 'packages/starry_ui/SourceHanSansSC',
       );
       expect(
         StarryTypography.fontFamilyEmoji,

@@ -28,4 +28,4 @@ Widget saveButton(VoidCallback onSave) =>
 
 ## License
 
-The Starry UI code is licensed under [Apache 2.0](LICENSE). Bundled fonts follow the terms in [`fonts/`](fonts/).
+The Starry UI code is licensed under [Apache 2.0](LICENSE). Bundled fonts follow the terms in [`fonts/`](fonts/). The native CJK font is [Adobe Source Han Sans SC Variable 2.005R](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R), distributed unmodified under the [SIL Open Font License 1.1](fonts/SourceHanSans-LICENSE.txt).
