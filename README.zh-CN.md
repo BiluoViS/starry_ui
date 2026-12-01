@@ -15,7 +15,7 @@ Starry 的 Flutter 组件与设计令牌，用于构建风格一致的界面。�
 ```yaml
 dependencies:
   starry_ui:
-    git: https://github.com/allenvissong-source/starry_ui.git
+    git: https://github.com/BiluoViS/starry_ui.git
 ```
 
 运行 `flutter pub get`，然后从公共入口导入组件：

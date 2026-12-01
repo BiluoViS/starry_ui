@@ -15,7 +15,7 @@ Add the package to your Flutter app’s `pubspec.yaml`:
 ```yaml
 dependencies:
   starry_ui:
-    git: https://github.com/allenvissong-source/starry_ui.git
+    git: https://github.com/BiluoViS/starry_ui.git
 ```
 
 Run `flutter pub get`, then use the widgets from the public library:
