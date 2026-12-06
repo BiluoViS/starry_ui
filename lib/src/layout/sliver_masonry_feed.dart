@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/foundation.dart'
+    show listEquals, precisionErrorTolerance;
 import 'package:flutter/rendering.dart' show SliverConstraints, SliverGeometry;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -25,6 +26,7 @@ class SliverMasonryFeed extends StatefulWidget {
     this.wideCrossAxisInset = 0,
     this.minimumColumns = 2,
     this.maximumColumns = 5,
+    this.onVisibleItemsChanged,
     super.key,
   }) : assert(wideCrossAxisInset >= 0 && wideCrossAxisInset < double.infinity);
 
@@ -41,6 +43,10 @@ class SliverMasonryFeed extends StatefulWidget {
   /// Extra inset per side, growing from zero to this value as the feed widens.
   final double wideCrossAxisInset;
   final int minimumColumns, maximumColumns;
+
+  /// Items intersecting the sliver's paint area, in index order. Children
+  /// laid out only for the viewport cache are excluded. Reports after layout.
+  final ValueChanged<List<int>>? onVisibleItemsChanged;
 
   /// Decode width in physical pixels for a cover in this feed. Sized for the
   /// widest supported card so live resizing can reuse the same decoded frame.
@@ -136,6 +142,7 @@ class _SliverMasonryFeedState extends State<SliverMasonryFeed> {
               ),
               mainAxisSpacing: metrics.rowGap,
               crossAxisSpacing: metrics.columnGap,
+              onVisibleItemsChanged: widget.onVisibleItemsChanged,
               delegate: _delegate ??= SliverChildBuilderDelegate(
                 widget.itemBuilder,
                 childCount: widget.itemCount,
@@ -159,7 +166,10 @@ class _MasonryGrid extends SliverMasonryGrid {
     required super.gridDelegate,
     required super.mainAxisSpacing,
     required super.crossAxisSpacing,
+    this.onVisibleItemsChanged,
   });
+
+  final ValueChanged<List<int>>? onVisibleItemsChanged;
 
   @override
   double? estimateMaxScrollOffset(
@@ -193,7 +203,17 @@ class _MasonryGrid extends SliverMasonryGrid {
         gridDelegate: gridDelegate,
         mainAxisSpacing: mainAxisSpacing,
         crossAxisSpacing: crossAxisSpacing,
+        onVisibleItemsChanged: onVisibleItemsChanged,
       );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMasonryGrid renderObject,
+  ) {
+    super.updateRenderObject(context, renderObject);
+    renderObject.onVisibleItemsChanged = onVisibleItemsChanged;
+  }
 }
 
 class _RenderMasonryGrid extends RenderSliverMasonryGrid {
@@ -202,7 +222,8 @@ class _RenderMasonryGrid extends RenderSliverMasonryGrid {
     required super.gridDelegate,
     required super.mainAxisSpacing,
     required super.crossAxisSpacing,
-  });
+    required ValueChanged<List<int>>? onVisibleItemsChanged,
+  }) : _onVisibleItemsChanged = onVisibleItemsChanged;
 
   final _deletedColumnEnds = <int, double>{};
   double? _crossAxisExtent;
@@ -212,6 +233,16 @@ class _RenderMasonryGrid extends RenderSliverMasonryGrid {
   double? _columnGap;
   double? _completeExtent;
   int? _completeChildCount;
+  List<int>? _visibleItems;
+  bool _visibleReportScheduled = false;
+  ValueChanged<List<int>>? _onVisibleItemsChanged;
+
+  set onVisibleItemsChanged(ValueChanged<List<int>>? value) {
+    if (_onVisibleItemsChanged == value) return;
+    _onVisibleItemsChanged = value;
+    _visibleItems = null;
+    if (value != null) markNeedsLayout();
+  }
 
   @override
   void markNeedsLayout() {
@@ -250,6 +281,7 @@ class _RenderMasonryGrid extends RenderSliverMasonryGrid {
         cacheExtent: calculateCacheOffset(constraints, from: 0, to: extent),
       );
       childManager.didFinishLayout();
+      _reportVisibleItems(dormant: true);
       return;
     }
     if (firstChild == null) {
@@ -270,6 +302,30 @@ class _RenderMasonryGrid extends RenderSliverMasonryGrid {
       _completeExtent = geometry!.scrollExtent;
       _completeChildCount = count;
     }
+    if (geometry?.scrollOffsetCorrection == null) _reportVisibleItems();
+  }
+
+  void _reportVisibleItems({bool dormant = false}) {
+    if (_onVisibleItemsChanged == null) return;
+    final items = <int>[];
+    if (!dormant && constraints.remainingPaintExtent > 0) {
+      for (var child = firstChild; child != null; child = childAfter(child)) {
+        final start = childMainAxisPosition(child);
+        if (start < constraints.remainingPaintExtent &&
+            start + paintExtentOf(child) > 0) {
+          items.add(indexOf(child));
+        }
+      }
+    }
+    if (listEquals(_visibleItems, items)) return;
+    _visibleItems = List.unmodifiable(items);
+    if (_visibleReportScheduled) return;
+    _visibleReportScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibleReportScheduled = false;
+      final items = _visibleItems;
+      if (attached && items != null) _onVisibleItemsChanged?.call(items);
+    });
   }
 
   BoxConstraints _childConstraints(int columns) => constraints.asBoxConstraints(
