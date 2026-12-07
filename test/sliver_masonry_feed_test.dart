@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
 
@@ -40,6 +41,56 @@ Future<void> _pumpAtWidth(
 }
 
 void main() {
+  testWidgets('painted items exclude laid out offscreen masonry children', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 240);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final reports = <List<int>>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CustomScrollView(
+          controller: scroll,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+          slivers: [
+            SliverMasonryFeed(
+              itemCount: 20,
+              onVisibleItemsChanged: reports.add,
+              itemBuilder: (_, index) => SizedBox(
+                key: ValueKey('painted-$index'),
+                height: index == 0 ? 500 : 160,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(reports.last, [0, 1, 2]);
+    expect(
+      find.byKey(const ValueKey('painted-3'), skipOffstage: false),
+      findsOneWidget,
+    );
+    scroll.jumpTo(350);
+    await tester.pump();
+    final intersecting = <int>[
+      for (var i = 0; i < 20; i++)
+        if (find.byKey(ValueKey('painted-$i'), skipOffstage: false)
+            case final item
+            when item.evaluate().isNotEmpty &&
+                tester.getRect(item).top < 240 &&
+                tester.getRect(item).bottom > 0)
+          i,
+    ];
+    expect(intersecting.first, 0, reason: 'tall leading card is still visible');
+    expect(intersecting, isNot(contains(1)));
+    expect(reports.last, intersecting);
+  });
+
   for (final itemCount in [2, 12]) {
     testWidgets('resize updates card geometry for $itemCount items', (
       tester,
