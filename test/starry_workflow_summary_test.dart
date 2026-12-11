@@ -159,14 +159,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('读取文件'), findsOneWidget);
 
-      // A manual collapse during execution survives an event refresh.
-      await tester.tap(find.byType(InkWell));
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(workflow(true));
-      expect(find.text('读取文件'), findsNothing);
-      await tester.tap(find.byType(InkWell));
-      await tester.pumpAndSettle();
-
       await tester.pumpWidget(workflow(false));
       await tester.pumpAndSettle();
       expect(find.text('读取文件'), findsNothing);
@@ -175,6 +167,87 @@ void main() {
       await tester.pumpWidget(workflow(false));
       expect(find.text('读取文件'), findsOneWidget);
     });
+
+    for (final manuallyExpanded in [false, true]) {
+      testWidgets(
+        'manual disclosure $manuallyExpanded survives an ancestor replacement',
+        (tester) async {
+          final bucket = PageStorageBucket();
+          Widget workflow(String messageId, String runId, bool running) =>
+              _host(
+                PageStorage(
+                  bucket: bucket,
+                  child: SizedBox(
+                    key: ValueKey(messageId),
+                    child: StarryWorkflowSummary(
+                      key: PageStorageKey('workflow:$runId'),
+                      name: 'Starry',
+                      isRunning: running,
+                      steps: const [StarryWorkflowStep(label: 'read a.txt')],
+                    ),
+                  ),
+                ),
+              );
+          await tester.pumpWidget(workflow('draft', 'run-1', true));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(InkWell));
+          await tester.pumpAndSettle();
+          if (manuallyExpanded) {
+            await tester.tap(find.byType(InkWell));
+            await tester.pumpAndSettle();
+          }
+          await tester.pumpWidget(workflow('output', 'run-1', false));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('read a.txt'),
+            manuallyExpanded ? findsOneWidget : findsNothing,
+          );
+          await tester.pumpWidget(workflow('other-draft', 'run-2', true));
+          await tester.pumpAndSettle();
+          expect(find.text('read a.txt'), findsOneWidget);
+          await tester.pumpWidget(workflow('other-output', 'run-2', false));
+          await tester.pumpAndSettle();
+          expect(find.text('read a.txt'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'F36 manual disclosure $manuallyExpanded survives live and terminal updates',
+        (tester) async {
+          Widget workflow(bool running) => _host(
+            StarryWorkflowSummary(
+              name: 'Starry',
+              isRunning: running,
+              steps: const [StarryWorkflowStep(label: 'read a.txt')],
+            ),
+          );
+          await tester.pumpWidget(workflow(true));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(InkWell));
+          await tester.pumpAndSettle();
+          if (manuallyExpanded) {
+            await tester.tap(find.byType(InkWell));
+            await tester.pumpAndSettle();
+          }
+          for (final running in [true, false, false]) {
+            await tester.pumpWidget(workflow(running));
+            await tester.pumpAndSettle();
+            expect(
+              find.text('read a.txt'),
+              manuallyExpanded ? findsOneWidget : findsNothing,
+            );
+            expect(
+              tester
+                  .widget<AnimatedRotation>(find.byType(AnimatedRotation))
+                  .turns,
+              manuallyExpanded ? 0.25 : 0,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
 
     testWidgets(
       'chevron follows elapsed and expansion has intermediate sizes',

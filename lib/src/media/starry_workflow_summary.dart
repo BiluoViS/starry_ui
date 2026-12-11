@@ -47,8 +47,8 @@ class StarryWorkflowSummary extends StatefulWidget {
 
   final bool initiallyExpanded;
 
-  /// A live workflow opens once; its terminal transition collapses the steps.
-  /// Manual expansion remains available after completion.
+  /// A live workflow opens once and collapses on completion unless the reader
+  /// has explicitly chosen the disclosure state.
   final bool isRunning;
 
   @override
@@ -57,13 +57,25 @@ class StarryWorkflowSummary extends StatefulWidget {
 
 class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
   late bool _expanded = widget.initiallyExpanded || widget.isRunning;
+  bool _manuallyToggled = false;
 
   bool get _hasSteps => widget.steps.isNotEmpty;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.key is! PageStorageKey) return;
+    final saved = PageStorage.maybeOf(context)?.readState(context);
+    if (saved is bool) {
+      _manuallyToggled = true;
+      _expanded = saved;
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant StarryWorkflowSummary oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isRunning != widget.isRunning) {
+    if (!_manuallyToggled && oldWidget.isRunning != widget.isRunning) {
       _expanded = widget.isRunning;
     }
   }
@@ -143,7 +155,15 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => setState(() => _expanded = !_expanded),
+                onTap: () => setState(() {
+                  _manuallyToggled = true;
+                  _expanded = !_expanded;
+                  if (widget.key is PageStorageKey) {
+                    PageStorage.maybeOf(
+                      context,
+                    )?.writeState(context, _expanded);
+                  }
+                }),
                 hoverColor: Colors.transparent,
                 highlightColor: Colors.transparent,
                 splashFactory: NoSplash.splashFactory,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 
+import '../layout/starry_ambient_background.dart';
 import 'starry_page_top_bar.dart';
 
 @UseCase(name: 'Title Only', type: StarryPageTopBar)
@@ -60,15 +61,24 @@ Widget playgroundStarryPageTopBar(BuildContext context) {
     label: 'Show Add Action',
     initialValue: true,
   );
+  final frosted = context.knobs.boolean(label: 'Frosted', initialValue: false);
+  final actionStyle = context.knobs.object.dropdown<StarryTopBarActionStyle>(
+    label: 'Action Style',
+    options: StarryTopBarActionStyle.values,
+    labelBuilder: (value) => value.name,
+  );
   return Scaffold(
+    extendBodyBehindAppBar: frosted,
     appBar: StarryPageTopBar(
       titleText: title,
       showDivider: showDivider,
+      frosted: frosted,
       leftActions: <StarryTopBarActionItem>[
         if (showBack)
           StarryTopBarActionItem(
             icon: const Icon(Icons.arrow_back_ios_new),
             tooltip: '返回',
+            style: actionStyle,
             motion: StarryTopBarIconMotion.backHoverShift,
             onPressed: () {},
           ),
@@ -78,11 +88,12 @@ Widget playgroundStarryPageTopBar(BuildContext context) {
           StarryTopBarActionItem(
             icon: const Icon(Icons.add),
             tooltip: '新增',
+            style: actionStyle,
             motion: StarryTopBarIconMotion.plusHoverRotate,
             onPressed: () {},
           ),
       ],
     ),
-    body: const SizedBox.shrink(),
+    body: frosted ? const StarryAmbientBackground() : const SizedBox.shrink(),
   );
 }

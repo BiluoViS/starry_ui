@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../components/starry_control_shell.dart';
+import '../layout/starry_glass_panel.dart';
 import '../theme/starry_tokens.dart';
 
 /// Visual weight of a [StarryTopBarActionItem].
@@ -10,7 +11,8 @@ import '../theme/starry_tokens.dart';
 ///   a raised circular chrome button (the default top-bar affordance).
 /// * [flat] — a borderless circular hit area whose fill only appears on
 ///   hover / press, for lower-emphasis inline actions.
-enum StarryTopBarActionStyle { elevated, flat }
+/// * [glass] — a translucent circular surface that blurs the scene behind it.
+enum StarryTopBarActionStyle { elevated, flat, glass }
 
 /// Optional hover micro-motion applied to an action icon.
 ///
@@ -130,6 +132,7 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.centerTitle = true,
     this.leading,
     this.systemOverlayStyle,
+    this.frosted = false,
   }) : assert(title == null || titleText == null);
 
   /// Toolbar content height (excluding the bottom breathing room).
@@ -209,6 +212,9 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// color, keeping the component free of any host color-heuristic dependency.
   final SystemUiOverlayStyle? systemOverlayStyle;
 
+  /// Blur the scene behind the bar using the shared translucent glass surface.
+  final bool frosted;
+
   @override
   Size get preferredSize =>
       Size.fromHeight(height + (bottomPadding ?? defaultBottomPadding));
@@ -260,8 +266,8 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
             alignment: MainAxisAlignment.end,
           );
 
-    final Widget bar = Material(
-      color: effectiveBackground,
+    Widget bar = Material(
+      color: frosted ? Colors.transparent : effectiveBackground,
       child: SizedBox(
         height: totalHeight,
         child: Stack(
@@ -298,6 +304,17 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
+
+    if (frosted) {
+      bar = StarryGlassPanel(
+        borderRadius: t.radius.none,
+        padding: EdgeInsets.zero,
+        surfaceOpacity: t.glass.contentSurfaceOpacity,
+        borderWidth: 0,
+        boxShadow: const [],
+        child: bar,
+      );
+    }
 
     if (systemOverlayStyle != null) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -421,6 +438,7 @@ class _TopBarActionButtonState extends State<_TopBarActionButton> {
     final item = widget.item;
     final isEnabled = item.onPressed != null;
     final isElevated = item.style == StarryTopBarActionStyle.elevated;
+    final isGlass = item.style == StarryTopBarActionStyle.glass;
     final opacity = isEnabled ? 1.0 : t.opacity.disabledContent;
 
     // Pair the glyph with whatever backing actually sits behind it:
@@ -454,7 +472,9 @@ class _TopBarActionButtonState extends State<_TopBarActionButton> {
       );
     } else {
       final Color flatFill = _pressed || _hovered
-          ? s.surfaceVariant
+          ? s.surfaceVariant.withValues(
+              alpha: isGlass ? t.glass.contentSurfaceOpacity : 1,
+            )
           : Colors.transparent;
       final List<BoxShadow> focusShadow = (_focused || _pressed)
           ? <BoxShadow>[
@@ -490,6 +510,16 @@ class _TopBarActionButtonState extends State<_TopBarActionButton> {
           ),
         ),
       );
+      if (isGlass) {
+        button = StarryGlassPanel(
+          borderRadius: t.radius.full,
+          padding: EdgeInsets.zero,
+          blurSigma: t.glass.contentBlurSigma,
+          surfaceOpacity: t.glass.contentSurfaceOpacity,
+          boxShadow: const [],
+          child: button,
+        );
+      }
     }
 
     button = AnimatedScale(
