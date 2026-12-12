@@ -147,10 +147,67 @@ void main() {
     expect(tester.getRect(find.byKey(actionsKey)).left, reserved.right);
   });
 
-  testWidgets('normal frame sits flush to the window with a visible border', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.windows));
+  for (final state in [
+    StarryWindowVisualState.normal,
+    StarryWindowVisualState.maximized,
+  ]) {
+    testWidgets('Windows ${state.name} has a single flush surface at 150%', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1.5;
+      tester.view.physicalSize = const Size(1200, 900);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        _host(
+          platform: StarryDesktopPlatform.windows,
+          visualState: state,
+          leading: const SizedBox(width: 120),
+          actions: const SizedBox(width: 160),
+        ),
+      );
+
+      final frame = find.byKey(StarryDesktopWindowFrame.frameKey);
+      final title = find.byKey(StarryDesktopWindowFrame.titleBarKey);
+      final content = find.byKey(StarryDesktopWindowFrame.contentKey);
+      final page = find.byKey(const ValueKey<String>('content'));
+      expect(tester.getRect(frame), const Rect.fromLTWH(0, 0, 800, 600));
+      expect(tester.getRect(title), const Rect.fromLTWH(0, 0, 800, 48));
+      expect(tester.getRect(content), const Rect.fromLTWH(0, 48, 800, 552));
+      expect(tester.getRect(page), tester.getRect(content));
+      expect(
+        tester.widget<ColoredBox>(frame).color,
+        Theme.of(tester.element(frame)).scaffoldBackgroundColor,
+      );
+      // Inspect only the path from the page to the frame. The buttons may
+      // still paint their own hover backgrounds and focus feedback.
+      tester.element(page).visitAncestorElements((element) {
+        expect(element.widget, isNot(isA<DecoratedBox>()));
+        expect(element.widget, isNot(isA<ClipRRect>()));
+        return element.widget.key != StarryDesktopWindowFrame.frameKey;
+      });
+
+      // Pin the physical hit rectangles used by the Windows runner. With a
+      // 4 DIP trailing inset each 48 DIP control occupies 72 physical pixels.
+      final keys = [
+        StarryDesktopWindowFrame.closeKey,
+        StarryDesktopWindowFrame.maximizeKey,
+        StarryDesktopWindowFrame.minimizeKey,
+      ];
+      for (final (index, key) in keys.indexed) {
+        final button = find.byKey(key);
+        expect(button, findsOneWidget);
+        final rect = tester.getRect(button);
+        final dpr = tester.view.devicePixelRatio;
+        expect(rect.topLeft * dpr, Offset(1122.0 - index * 72, 0));
+        expect(rect.size * dpr, const Size.square(72));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('normal macOS frame keeps its visible border', (tester) async {
+    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.macOS));
 
     final frame = tester.widget<Container>(
       find.byKey(StarryDesktopWindowFrame.frameKey),
@@ -195,10 +252,10 @@ void main() {
     );
   });
 
-  testWidgets('frame corner radius never exceeds the OS corner rounding', (
+  testWidgets('normal macOS frame keeps its token corner radius', (
     tester,
   ) async {
-    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.windows));
+    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.macOS));
 
     final frame = tester.widget<Container>(
       find.byKey(StarryDesktopWindowFrame.frameKey),
@@ -206,17 +263,13 @@ void main() {
     final radius =
         (frame.decoration! as BoxDecoration).borderRadius! as BorderRadius;
 
-    // Windows 11 rounds window corners at roughly 8dp. A larger radius would
-    // cut a tighter arc inside the compositor's own, exposing the transparent
-    // window background as a nick at each corner.
-    expect(radius.topLeft.x, lessThanOrEqualTo(8));
-    expect(radius.topLeft.x, greaterThan(0));
+    expect(radius.topLeft.x, StarryTokens.light.radius.sm);
   });
 
-  testWidgets('content area is inset on all four sides by the surround', (
+  testWidgets('macOS content keeps its surround on all four sides', (
     tester,
   ) async {
-    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.windows));
+    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.macOS));
 
     final frameRect = tester.getRect(
       find.byKey(StarryDesktopWindowFrame.frameKey),
@@ -254,10 +307,8 @@ void main() {
     }
   });
 
-  testWidgets('content area carries its own smaller corner radius', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.windows));
+  testWidgets('macOS content keeps its smaller corner radius', (tester) async {
+    await tester.pumpWidget(_host(platform: StarryDesktopPlatform.macOS));
 
     final content = tester.widget<DecoratedBox>(
       find.byKey(StarryDesktopWindowFrame.contentKey),
@@ -290,12 +341,12 @@ void main() {
     );
   });
 
-  testWidgets('maximized frame removes outer chrome but keeps title bar', (
+  testWidgets('maximized macOS frame keeps its title bar and no border', (
     tester,
   ) async {
     await tester.pumpWidget(
       _host(
-        platform: StarryDesktopPlatform.windows,
+        platform: StarryDesktopPlatform.macOS,
         visualState: StarryWindowVisualState.maximized,
       ),
     );
