@@ -99,6 +99,40 @@ class StarryDesktopWindowFrame extends StatelessWidget {
     }
 
     final tokens = Theme.of(context).extension<StarryTokens>()!;
+    final titleBar = _DesktopTitleBar(
+      platform: platform,
+      visualState: visualState,
+      isFocused: isFocused,
+      labels: labels,
+      onMinimize: onMinimize,
+      onToggleMaximize: onToggleMaximize,
+      onClose: onClose,
+      dragAreaBuilder: dragAreaBuilder,
+      title: title,
+      leading: leading,
+      actions: actions,
+    );
+    if (platform == StarryDesktopPlatform.windows) {
+      // DWM owns the window edge and corners. The title bar shares the page
+      // background, and only the page's overflow needs clipping during transitions.
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: ColoredBox(
+          key: frameKey,
+          color: tokens.semantic.background,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              titleBar,
+              Expanded(
+                child: ClipRect(key: contentKey, child: child),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final isNormal = visualState == StarryWindowVisualState.normal;
     // Kept close to the OS corner rounding. The compositor rounds the window
     // itself, so a larger radius here would cut a second, tighter arc inside
@@ -168,22 +202,7 @@ class StarryDesktopWindowFrame extends StatelessWidget {
           color: tokens.semantic.backgroundTertiary,
           child: Column(
             children: <Widget>[
-              SizedBox(
-                height: titleBarHeight(tokens),
-                child: _DesktopTitleBar(
-                  platform: platform,
-                  visualState: visualState,
-                  isFocused: isFocused,
-                  labels: labels,
-                  onMinimize: onMinimize,
-                  onToggleMaximize: onToggleMaximize,
-                  onClose: onClose,
-                  dragAreaBuilder: dragAreaBuilder,
-                  title: title,
-                  leading: leading,
-                  actions: actions,
-                ),
-              ),
+              titleBar,
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
@@ -266,7 +285,7 @@ class _DesktopTitleBar extends StatelessWidget {
     };
 
     final nativeControls = Padding(
-      // Keeps the controls off the rounded outer edge of the surround.
+      // The Windows runner uses this edge inset for its native hit test.
       padding: EdgeInsets.symmetric(horizontal: tokens.spacing.s1),
       child: Row(mainAxisSize: MainAxisSize.min, children: controls),
     );
@@ -299,8 +318,7 @@ class _DesktopTitleBar extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          // No fill and no bottom divider: the strip is part of the continuous
-          // surround, so painting either would visually cut the frame in two.
+          // The frame supplies the background across the entire title bar.
           dragAreaBuilder(
             context,
             Center(
