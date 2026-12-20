@@ -133,6 +133,7 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.systemOverlayStyle,
     this.frosted = false,
+    this.showFrostedBorder = true,
   }) : assert(title == null || titleText == null);
 
   /// Toolbar content height (excluding the bottom breathing room).
@@ -214,6 +215,10 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Blur the scene behind the bar using the shared translucent glass surface.
   final bool frosted;
+
+  /// Whether the frosted surface has a hairline around its outer edges.
+  /// Independent of [showDivider].
+  final bool showFrostedBorder;
 
   @override
   Size get preferredSize =>
@@ -311,6 +316,7 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
         padding: EdgeInsets.zero,
         surfaceOpacity: t.glass.contentSurfaceOpacity,
         borderWidth: 0,
+        showBorder: showFrostedBorder,
         boxShadow: const [],
         child: bar,
       );
@@ -362,7 +368,7 @@ class StarryPageTopBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// Token-driven title text style for the top bar.
 ///
-/// Library-visible (not exported) so [StarrySliverPageTopBar]'s collapsed
+/// Shared with the public navigation API so [StarrySliverPageTopBar]'s collapsed
 /// title reuses the exact same style, keeping every navigation top bar
 /// visually consistent.
 TextStyle topBarTitleStyle(BuildContext context) {

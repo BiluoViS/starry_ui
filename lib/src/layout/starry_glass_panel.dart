@@ -19,8 +19,10 @@ class StarryGlassPanel extends StatelessWidget {
     this.padding,
     this.blurSigma,
     this.surfaceOpacity,
+    this.tintColor,
     this.borderOpacity,
     this.borderWidth,
+    this.showBorder = true,
     this.boxShadow,
     this.variant = StarryGlassPanelVariant.media,
     super.key,
@@ -53,6 +55,9 @@ class StarryGlassPanel extends StatelessWidget {
   /// Defaults to `glass.surfaceOpacity` (0.82) when null.
   final double? surfaceOpacity;
 
+  /// Explicit composite tint for a frosted group.
+  final Color? tintColor;
+
   /// Alpha applied to the `onMedia` hairline border color.
   ///
   /// Defaults to `glass.borderOpacity` (0.58) when null.
@@ -63,6 +68,9 @@ class StarryGlassPanel extends StatelessWidget {
   ///
   /// Defaults to `controlMetrics.borderThin` (1) when null.
   final double? borderWidth;
+
+  /// Whether to paint the border. A zero width still draws a hairline.
+  final bool showBorder;
 
   /// Drop shadow painted under the panel.
   ///
@@ -90,15 +98,20 @@ class StarryGlassPanel extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color:
+                tintColor ??
                 (content ? t.semantic.backgroundSecondary : t.semantic.surface)
                     .withValues(alpha: resolvedSurfaceOpacity),
             borderRadius: radius,
-            border: Border.all(
-              color: content
-                  ? t.semantic.border
-                  : t.semantic.onMedia.withValues(alpha: resolvedBorderOpacity),
-              width: resolvedBorderWidth,
-            ),
+            border: showBorder
+                ? Border.all(
+                    color: content
+                        ? t.semantic.border
+                        : t.semantic.onMedia.withValues(
+                            alpha: resolvedBorderOpacity,
+                          ),
+                    width: resolvedBorderWidth,
+                  )
+                : null,
             boxShadow: boxShadow ?? (content ? const [] : t.elevation.glass),
           ),
           child: Padding(padding: resolvedPadding, child: child),

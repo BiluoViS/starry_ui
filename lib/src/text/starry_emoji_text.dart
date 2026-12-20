@@ -64,8 +64,8 @@ class StarryEmojiText extends StatelessWidget {
 }
 
 /// Builds an [InlineSpan] that routes emoji runs to [emojiFontFamily] and all
-/// other runs to [textFontFamily]. Both families disable the ambient fallback
-/// chain so each run resolves to exactly the requested font.
+/// other runs to [textFontFamily]. Only emoji runs suppress fallback. Text keeps
+/// the supplied font chain so mixed Latin and CJK text remains readable.
 InlineSpan buildStarryEmojiAwareSpan(
   String text, {
   required TextStyle baseStyle,
@@ -80,7 +80,8 @@ InlineSpan buildStarryEmojiAwareSpan(
     text: value,
     style: baseStyle.copyWith(
       fontFamily: textFontFamily,
-      fontFamilyFallback: const <String>[],
+      fontFamilyFallback:
+          baseStyle.fontFamilyFallback ?? StarryTypography.fontFamilyFallback,
     ),
   );
 

@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../foundations/ui_strings.dart';
 import 'package:flutter/services.dart';
 
 import '../interactions/starry_selected_highlight.dart';
@@ -104,12 +106,12 @@ class StarryActionList extends StatefulWidget {
   final StarryActionListController? controller;
 
   /// Placeholder for the built-in filter field. Callers supply localized
-  /// text; when null the generic English fallback is used so the component
+  /// text; when null the localized fallback is used so the component
   /// never hardcodes a language a business assembly cannot override.
   final String? filterPlaceholder;
 
   /// Empty-state copy shown when no item matches the filter. Callers supply
-  /// localized text; falls back to the generic English label when null.
+  /// localized text; falls back to the localized label when null.
   final String? emptyLabel;
 
   @override
@@ -120,13 +122,9 @@ class _StarryActionListState extends State<StarryActionList> {
   final _focusNode = FocusNode();
   final _filterController = TextEditingController();
   final _scrollController = ScrollController();
-  final _rowKeys = <String, GlobalKey>{};
+  String? _activeId;
+  bool _reveal = false;
   var _query = '';
-  // -1 means "no keyboard-active row yet". A surface opened with a pointer must
-  // not paint a selection-looking focus frame on its first row; the frame only
-  // appears after an explicit keyboard navigation event.
-  var _activeIndex = -1;
-  var _keyboardNavigationActive = false;
   VoidCallback? _detachController;
 
   void _attachController() {
@@ -145,8 +143,8 @@ class _StarryActionListState extends State<StarryActionList> {
     // active" behavior; pointer-opened panels start with no active row so no
     // false selection frame is painted before the user navigates by keyboard.
     if (widget.controller != null) {
-      _activeIndex = 0;
-      _keyboardNavigationActive = true;
+      _activeId = _activable.firstOrNull?.id;
+      _reveal = true;
     }
     _filterController.addListener(_onFilterChanged);
     _attachController();
@@ -160,6 +158,9 @@ class _StarryActionListState extends State<StarryActionList> {
   @override
   void didUpdateWidget(StarryActionList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_activeId != null && !identical(widget.items, oldWidget.items)) {
+      _reveal = true;
+    }
     if (!identical(oldWidget.controller, widget.controller)) {
       _detachController?.call();
       _attachController();
@@ -181,8 +182,8 @@ class _StarryActionListState extends State<StarryActionList> {
     if (_filterController.text == _query) return;
     setState(() {
       _query = _filterController.text;
-      _activeIndex = -1;
-      _keyboardNavigationActive = false;
+      _activeId = null;
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
     });
   }
 
@@ -199,48 +200,49 @@ class _StarryActionListState extends State<StarryActionList> {
   }
 
   void _move(int delta) {
-    final activable = _activable;
-    if (activable.isEmpty) return;
+    final items = _activable;
+    if (items.isEmpty) return;
+    final index = items.indexWhere((item) => item.id == _activeId);
+    final next = index < 0
+        ? (delta > 0 ? 0 : items.length - 1)
+        : (index + delta) % items.length;
     setState(() {
-      _keyboardNavigationActive = true;
-      if (_activeIndex < 0) {
-        _activeIndex = delta > 0 ? 0 : activable.length - 1;
-      } else {
-        _activeIndex = (_activeIndex + delta) % activable.length;
-      }
+      _activeId = items[next].id;
+      _reveal = true;
     });
-    final id = activable[_activeIndex.clamp(0, activable.length - 1)].id;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureRowVisible(id));
-  }
-
-  void _ensureRowVisible(String id) {
-    final key = _rowKeys[id];
-    if (key?.currentContext == null) return;
-    final t = Theme.of(context).extension<StarryTokens>()!;
-    Scrollable.ensureVisible(
-      key!.currentContext!,
-      duration: t.motion.durationShort,
-      alignment: 0.5,
-    );
   }
 
   void _activateCurrent() {
-    final activable = _activable;
-    if (activable.isEmpty) return;
-    // Enter without prior arrow navigation is still a keyboard activation:
-    // make the first row active, then invoke it. No frame is painted before
-    // this point, so pointer-opened surfaces never show a false selection.
-    if (_activeIndex < 0) {
-      _activeIndex = 0;
-      _keyboardNavigationActive = true;
-    }
-    final index = _activeIndex.clamp(0, activable.length - 1);
-    widget.onItemSelected(activable[index]);
+    final items = _activable;
+    // A removed or newly disabled row must never dispatch its replacement.
+    final item = _activeId == null
+        ? items.firstOrNull
+        : items.where((e) => e.id == _activeId).firstOrNull;
+    if (item == null) return;
+    setState(() {
+      _activeId = item.id;
+      _reveal = true;
+    });
+    widget.onItemSelected(item);
   }
 
   void _clearKeyboardHighlight() {
-    if (!_keyboardNavigationActive) return;
-    setState(() => _keyboardNavigationActive = false);
+    if (_activeId != null) setState(() => _activeId = null);
+  }
+
+  void _ensureVisible(String id, double top, double bottom) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _activeId != id || !_scrollController.hasClients) return;
+      final p = _scrollController.position;
+      final offset = top < p.pixels
+          ? top
+          : math.max(p.pixels, bottom - p.viewportDimension);
+      if (offset != p.pixels) {
+        _scrollController.jumpTo(
+          offset.clamp(p.minScrollExtent, p.maxScrollExtent),
+        );
+      }
+    });
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -276,12 +278,40 @@ class _StarryActionListState extends State<StarryActionList> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final groups = _groups;
-    final activable = _activable;
-    final activeId =
-        activable.isEmpty || _activeIndex < 0 || !_keyboardNavigationActive
-        ? null
-        : activable[_activeIndex.clamp(0, activable.length - 1)].id;
 
+    // Keep the extent used for keyboard reveal identical to the sliver's,
+    // including section headers, subtitles and the user's text scale.
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(StarryTextStyleToken style) =>
+        (scaler.scale(style.size) * style.textStyle.height!).ceilToDouble();
+    final headerHeight =
+        line(t.typography.labelSmall) + t.spacing.s3 + t.spacing.s1;
+    final body = line(t.typography.bodyMedium);
+    final subtitle = line(t.typography.bodySmall) + t.spacing.s1;
+    final rows = <({String? title, StarryActionItem? item, double height})>[];
+    var offset = t.spacing.s1;
+    for (final group in groups) {
+      if (group.title != null) {
+        rows.add((title: group.title, item: null, height: headerHeight));
+        offset += headerHeight;
+      }
+      for (final item in group.items) {
+        final height = math.max(
+          t.controlMetrics.controlHeight,
+          math.max(
+                item.toggled == null ? 0.0 : t.controlMetrics.minTouchTarget,
+                body + (item.subtitle == null ? 0 : subtitle),
+              ) +
+              2 * t.controlMetrics.focusBorderWidth,
+        );
+        rows.add((title: null, item: item, height: height));
+        if (_reveal && item.id == _activeId && !item.disabled) {
+          _ensureVisible(item.id, offset, offset + height);
+        }
+        offset += height;
+      }
+    }
+    _reveal = false;
     return Focus(
       focusNode: _focusNode,
       autofocus: widget.autofocus,
@@ -296,23 +326,29 @@ class _StarryActionListState extends State<StarryActionList> {
                 ? _buildEmpty(context, t)
                 : Listener(
                     onPointerDown: (_) => _clearKeyboardHighlight(),
-                    child: ListView(
+                    child: ListView.builder(
                       controller: _scrollController,
                       shrinkWrap: true,
                       padding: EdgeInsets.symmetric(vertical: t.spacing.s1),
-                      children: [
-                        for (final group in groups) ...[
-                          if (group.title != null)
-                            _buildGroupHeader(context, t, group.title!),
-                          for (final item in group.items)
-                            _buildRow(
-                              context,
-                              t,
-                              item,
-                              focused: item.id == activeId,
-                            ),
-                        ],
-                      ],
+                      itemCount: rows.length,
+                      itemExtentBuilder: (index, _) =>
+                          index < rows.length ? rows[index].height : null,
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        final item = row.item;
+                        if (item == null) {
+                          return _buildGroupHeader(context, t, row.title!);
+                        }
+                        return KeyedSubtree(
+                          key: ValueKey(item.id),
+                          child: _buildRow(
+                            context,
+                            t,
+                            item,
+                            focused: !item.disabled && item.id == _activeId,
+                          ),
+                        );
+                      },
                     ),
                   ),
           ),
@@ -335,7 +371,7 @@ class _StarryActionListState extends State<StarryActionList> {
       // owns rest/focus borders; no hand-rolled decoration.
       child: _StarryActionFilterField(
         controller: _filterController,
-        hint: widget.filterPlaceholder ?? 'Type to filter',
+        hint: widget.filterPlaceholder ?? UiStrings.of(context).filter,
       ),
     );
   }
@@ -345,7 +381,7 @@ class _StarryActionListState extends State<StarryActionList> {
     return Padding(
       padding: EdgeInsets.all(t.spacing.s5),
       child: Text(
-        widget.emptyLabel ?? 'No matching items',
+        widget.emptyLabel ?? UiStrings.of(context).noResults,
         style: t.typography.bodyMedium.textStyle.copyWith(
           color: s.textSecondary,
         ),
@@ -366,6 +402,8 @@ class _StarryActionListState extends State<StarryActionList> {
         ),
         child: Text(
           title.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: t.typography.labelSmall.textStyle.copyWith(
             color: s.textTertiary,
             letterSpacing: t.letterSpacing.wide,
@@ -382,7 +420,6 @@ class _StarryActionListState extends State<StarryActionList> {
     required bool focused,
   }) {
     final s = t.semantic;
-    final rowKey = _rowKeys.putIfAbsent(item.id, () => GlobalKey());
 
     final rowContent = Row(
       children: [
@@ -428,12 +465,7 @@ class _StarryActionListState extends State<StarryActionList> {
           // Stateful toggle row: the switch IS the state affordance (the row
           // stays the single 48px activation target; the switch mirrors and
           // drives the same state so on/off is never left to guessing).
-          StarrySwitch(
-            value: item.toggled!,
-            onChanged: item.disabled
-                ? null
-                : (_) => widget.onItemSelected(item),
-          )
+          StarrySwitch.indicator(value: item.toggled!, enabled: !item.disabled)
         else if (item.selected)
           Icon(Icons.check, size: t.controlMetrics.iconSm, color: s.brand)
         else if (item.hasChildren)
@@ -455,7 +487,7 @@ class _StarryActionListState extends State<StarryActionList> {
     final row = Padding(
       padding: EdgeInsets.symmetric(horizontal: t.spacing.s1),
       child: InkWell(
-        key: rowKey,
+        canRequestFocus: false,
         onTap: item.disabled ? null : () => widget.onItemSelected(item),
         borderRadius: BorderRadius.circular(t.radius.md),
         child: StarrySelectedHighlight(
@@ -492,7 +524,7 @@ class _StarryActionListState extends State<StarryActionList> {
       enabled: !item.disabled,
       selected: item.selected,
       checked: item.toggled,
-      label: item.title,
+      container: true,
       child: item.disabled
           ? Opacity(opacity: t.opacity.disabledContent, child: row)
           : row,

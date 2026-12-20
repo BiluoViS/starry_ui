@@ -8,6 +8,10 @@ Starry 的 Flutter 组件与设计令牌，用于构建风格一致的界面。�
 
 主从双栏布局支持常驻导航、键盘操作和屏幕阅读器，详情区域可使用独立导航器。
 
+[设计系统使用指南](DESIGN_SYSTEM.md)说明如何选择控件、组织页面、处理键盘与读屏交互，以及验证设计变化。
+
+Widgetbook 的 **Internal** 目录单独收录内部示例。公开组件会与包的实际导出逐项核对。安装依赖后运行 `dart run tool/check_design_system_web.dart` 即可在 Chrome 中复测。
+
 ## 快速开始
 
 在 Flutter 应用的 `pubspec.yaml` 中加入依赖：
@@ -27,6 +31,8 @@ import 'package:starry_ui/starry_ui.dart';
 Widget saveButton(VoidCallback onSave) =>
     StarryButton(label: 'Save', onPressed: onSave);
 ```
+
+在 `MaterialApp` 设置 `theme: AppTheme.light()` 和 `darkTheme: AppTheme.dark()`。两套主题均已装配 `StarryTokens` 与 `StarryApplicationTokens`。自定义主题时请保留这两项扩展。
 
 ## 许可证
 

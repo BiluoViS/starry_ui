@@ -780,31 +780,37 @@ void main() {
       expect(StarryTagStatus.values, contains(StarryTagStatus.accent));
     });
 
-    testWidgets('accent paints a brand-tinted surface with brandStrong ink', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(const StarryTag(label: 'AI', status: StarryTagStatus.accent)),
-      );
-      final t = _tokens(tester, find.byType(StarryTag));
-      final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(StarryTag),
-          matching: find.byType(Container),
-        ),
-      );
-      final deco = container.decoration! as BoxDecoration;
-      expect(deco.color, t.semantic.brand.withValues(alpha: 0.12));
-      final text = tester.widget<Text>(
-        find.descendant(
-          of: find.byType(StarryTag),
-          matching: find.byType(Text),
-        ),
-      );
-      expect(text.style!.color, t.semantic.brandStrong);
-      expect(text.style!.fontWeight, FontWeight.w700);
-      expect(text.style!.fontSize, t.typography.labelSmall.size);
-    });
+    testWidgets(
+      'accent paints a brand-tinted surface with readable brand ink',
+      (tester) async {
+        await tester.pumpWidget(
+          _host(const StarryTag(label: 'AI', status: StarryTagStatus.accent)),
+        );
+        final t = _tokens(tester, find.byType(StarryTag));
+        final container = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(StarryTag),
+            matching: find.byType(Container),
+          ),
+        );
+        final deco = container.decoration! as BoxDecoration;
+        expect(deco.color, t.semantic.brand.withValues(alpha: 0.12));
+        final text = tester.widget<Text>(
+          find.descendant(
+            of: find.byType(StarryTag),
+            matching: find.byType(Text),
+          ),
+        );
+        final bg = Color.alphaBlend(deco.color!, t.semantic.surface);
+        expect(
+          (bg.computeLuminance() + 0.05) /
+              (text.style!.color!.computeLuminance() + 0.05),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(text.style!.fontWeight, FontWeight.w700);
+        expect(text.style!.fontSize, t.typography.labelSmall.size);
+      },
+    );
   });
 
   group('StarrySkeletonOrContent', () {

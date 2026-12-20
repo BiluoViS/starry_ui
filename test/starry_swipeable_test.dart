@@ -75,6 +75,41 @@ void main() {
       },
     );
 
+    testWidgets(
+      'compact drawer keeps the full action hit target at large text scale',
+      (tester) async {
+        var calls = 0;
+        await tester.pumpWidget(
+          _host(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: SizedBox(
+                width: 68,
+                height: 48,
+                child: StarrySlidableDrawer(
+                  actions: _actions(tokens, onDelete: () => calls++),
+                  child: const ColoredBox(
+                    color: Colors.transparent,
+                    key: Key('body'),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+        await tester.drag(find.byKey(const Key('body')), const Offset(-100, 0));
+        await tester.pumpAndSettle();
+        final action = find.bySemanticsLabel('删除');
+        expect(tester.getSize(action), const Size(64, 48));
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+      },
+    );
+
     testWidgets('no actions disables swipe (action never appears)', (
       tester,
     ) async {

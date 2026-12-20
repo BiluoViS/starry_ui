@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
+import '../theme/control_ink.dart';
 
 /// Semantic status of a tag: neutral / success / warning / error / accent.
 ///
@@ -95,7 +96,7 @@ class StarryTag extends StatelessWidget {
     // The brand-accent pill renders one step smaller and bolder (labelSmall /
     // w700) — the compact "type pill" treatment shared with [onMedia] — while
     // the four status tones keep the standard bodySmall / w600 label. Both the
-    // tint (brand @ 12%) and the ink (brandStrong) are derived from the brand
+    // tint (brand @ 12%) and the ink (accentText) are derived from the brand
     // role, so no dedicated token is introduced.
     late final Color bg;
     late final Color fg;
@@ -110,28 +111,28 @@ class StarryTag extends StatelessWidget {
         );
       case StarryTagStatus.success:
         bg = s.successBg;
-        fg = s.successStrong;
+        fg = s.readableOn(s.successStrong, bg);
         labelStyle = t.typography.bodySmall.textStyle.copyWith(
           color: fg,
           fontWeight: FontWeight.w600,
         );
       case StarryTagStatus.warning:
         bg = s.warningBg;
-        fg = s.warningStrong;
+        fg = s.readableOn(s.warningStrong, bg);
         labelStyle = t.typography.bodySmall.textStyle.copyWith(
           color: fg,
           fontWeight: FontWeight.w600,
         );
       case StarryTagStatus.error:
         bg = s.errorBg;
-        fg = s.errorStrong;
+        fg = s.readableOn(s.errorStrong, bg);
         labelStyle = t.typography.bodySmall.textStyle.copyWith(
           color: fg,
           fontWeight: FontWeight.w600,
         );
       case StarryTagStatus.accent:
         bg = s.brand.withValues(alpha: t.opacity.accentSurface);
-        fg = s.brandStrong;
+        fg = s.accentText;
         labelStyle = t.typography.labelSmall.textStyle.copyWith(
           color: fg,
           fontWeight: FontWeight.w700,

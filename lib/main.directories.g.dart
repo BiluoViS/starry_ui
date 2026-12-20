@@ -38,12 +38,18 @@ import 'package:starry_ui/src/components/starry_data_table.usecase.dart'
     as _starry_ui_src_components_starry_data_table_usecase;
 import 'package:starry_ui/src/components/starry_expandable_card.usecase.dart'
     as _starry_ui_src_components_starry_expandable_card_usecase;
+import 'package:starry_ui/src/components/starry_masonry_card.usecase.dart'
+    as _starry_ui_src_components_starry_masonry_card_usecase;
+import 'package:starry_ui/src/components/starry_surface.usecase.dart'
+    as _starry_ui_src_components_starry_surface_usecase;
 import 'package:starry_ui/src/feedback/starry_dialog.usecase.dart'
     as _starry_ui_src_feedback_starry_dialog_usecase;
 import 'package:starry_ui/src/feedback/starry_empty_state.usecase.dart'
     as _starry_ui_src_feedback_starry_empty_state_usecase;
 import 'package:starry_ui/src/feedback/starry_error_widget.usecase.dart'
     as _starry_ui_src_feedback_starry_error_widget_usecase;
+import 'package:starry_ui/src/feedback/starry_inline_notice.usecase.dart'
+    as _starry_ui_src_feedback_starry_inline_notice_usecase;
 import 'package:starry_ui/src/feedback/starry_input_dialog.usecase.dart'
     as _starry_ui_src_feedback_starry_input_dialog_usecase;
 import 'package:starry_ui/src/feedback/starry_loading_indicator.usecase.dart'
@@ -60,10 +66,16 @@ import 'package:starry_ui/src/foundations/foundations.usecase.dart'
     as _starry_ui_src_foundations_foundations_usecase;
 import 'package:starry_ui/src/foundations/starry_count_formatter.usecase.dart'
     as _starry_ui_src_foundations_starry_count_formatter_usecase;
+import 'package:starry_ui/src/inputs/starry_checkbox.usecase.dart'
+    as _starry_ui_src_inputs_starry_checkbox_usecase;
+import 'package:starry_ui/src/inputs/starry_choice_matrix.usecase.dart'
+    as _starry_ui_src_inputs_starry_choice_matrix_usecase;
 import 'package:starry_ui/src/inputs/starry_dropdown.usecase.dart'
     as _starry_ui_src_inputs_starry_dropdown_usecase;
 import 'package:starry_ui/src/inputs/starry_form.usecase.dart'
     as _starry_ui_src_inputs_starry_form_usecase;
+import 'package:starry_ui/src/inputs/starry_form_scope.usecase.dart'
+    as _starry_ui_src_inputs_starry_form_scope_usecase;
 import 'package:starry_ui/src/inputs/starry_number_field.usecase.dart'
     as _starry_ui_src_inputs_starry_number_field_usecase;
 import 'package:starry_ui/src/inputs/starry_search_input.usecase.dart'
@@ -78,32 +90,54 @@ import 'package:starry_ui/src/inputs/starry_textarea.usecase.dart'
     as _starry_ui_src_inputs_starry_textarea_usecase;
 import 'package:starry_ui/src/interactions/starry_press_scale.usecase.dart'
     as _starry_ui_src_interactions_starry_press_scale_usecase;
+import 'package:starry_ui/src/interactions/starry_selectable_slidable_card.usecase.dart'
+    as _starry_ui_src_interactions_starry_selectable_slidable_card_usecase;
 import 'package:starry_ui/src/interactions/starry_selected_highlight.usecase.dart'
     as _starry_ui_src_interactions_starry_selected_highlight_usecase;
 import 'package:starry_ui/src/interactions/starry_slidable_drawer.usecase.dart'
     as _starry_ui_src_interactions_starry_slidable_drawer_usecase;
 import 'package:starry_ui/src/interactions/starry_state_layer.usecase.dart'
     as _starry_ui_src_interactions_starry_state_layer_usecase;
+import 'package:starry_ui/src/layout/sliver_masonry_feed.usecase.dart'
+    as _starry_ui_src_layout_sliver_masonry_feed_usecase;
+import 'package:starry_ui/src/layout/starry_ambient_background.usecase.dart'
+    as _starry_ui_src_layout_starry_ambient_background_usecase;
 import 'package:starry_ui/src/layout/starry_content_section.usecase.dart'
     as _starry_ui_src_layout_starry_content_section_usecase;
+import 'package:starry_ui/src/layout/starry_content_section_theme.usecase.dart'
+    as _starry_ui_src_layout_starry_content_section_theme_usecase;
 import 'package:starry_ui/src/layout/starry_desktop_window_frame.usecase.dart'
     as _starry_ui_src_layout_starry_desktop_window_frame_usecase;
 import 'package:starry_ui/src/layout/starry_glass_panel.usecase.dart'
     as _starry_ui_src_layout_starry_glass_panel_usecase;
 import 'package:starry_ui/src/layout/starry_gradient_fallback.usecase.dart'
     as _starry_ui_src_layout_starry_gradient_fallback_usecase;
+import 'package:starry_ui/src/layout/starry_group_action.usecase.dart'
+    as _starry_ui_src_layout_starry_group_action_usecase;
 import 'package:starry_ui/src/layout/starry_group_card.usecase.dart'
     as _starry_ui_src_layout_starry_group_card_usecase;
+import 'package:starry_ui/src/layout/starry_group_divider.usecase.dart'
+    as _starry_ui_src_layout_starry_group_divider_usecase;
 import 'package:starry_ui/src/layout/starry_immersive_background.usecase.dart'
     as _starry_ui_src_layout_starry_immersive_background_usecase;
 import 'package:starry_ui/src/layout/starry_master_detail_layout.usecase.dart'
     as _starry_ui_src_layout_starry_master_detail_layout_usecase;
 import 'package:starry_ui/src/layout/starry_page_wrapper.usecase.dart'
     as _starry_ui_src_layout_starry_page_wrapper_usecase;
+import 'package:starry_ui/src/layout/starry_pane_divider.usecase.dart'
+    as _starry_ui_src_layout_starry_pane_divider_usecase;
 import 'package:starry_ui/src/layout/starry_section_header.usecase.dart'
     as _starry_ui_src_layout_starry_section_header_usecase;
+import 'package:starry_ui/src/layout/starry_selection_panel.usecase.dart'
+    as _starry_ui_src_layout_starry_selection_panel_usecase;
+import 'package:starry_ui/src/layout/starry_settings_layout.usecase.dart'
+    as _starry_ui_src_layout_starry_settings_layout_usecase;
 import 'package:starry_ui/src/layout/starry_settings_tile.usecase.dart'
     as _starry_ui_src_layout_starry_settings_tile_usecase;
+import 'package:starry_ui/src/markdown/starry_markdown.usecase.dart'
+    as _starry_ui_src_markdown_starry_markdown_usecase;
+import 'package:starry_ui/src/markdown/starry_unverified_image.usecase.dart'
+    as _starry_ui_src_markdown_starry_unverified_image_usecase;
 import 'package:starry_ui/src/media/starry_asset_card.usecase.dart'
     as _starry_ui_src_media_starry_asset_card_usecase;
 import 'package:starry_ui/src/media/starry_avatar.usecase.dart'
@@ -118,6 +152,8 @@ import 'package:starry_ui/src/media/starry_media_stage.usecase.dart'
     as _starry_ui_src_media_starry_media_stage_usecase;
 import 'package:starry_ui/src/media/starry_reference_card.usecase.dart'
     as _starry_ui_src_media_starry_reference_card_usecase;
+import 'package:starry_ui/src/media/starry_workflow_summary.usecase.dart'
+    as _starry_ui_src_media_starry_workflow_summary_usecase;
 import 'package:starry_ui/src/navigation/starry_dock_bar.usecase.dart'
     as _starry_ui_src_navigation_starry_dock_bar_usecase;
 import 'package:starry_ui/src/navigation/starry_file_tree.usecase.dart'
@@ -126,6 +162,8 @@ import 'package:starry_ui/src/navigation/starry_navigation_pane.usecase.dart'
     as _starry_ui_src_navigation_starry_navigation_pane_usecase;
 import 'package:starry_ui/src/navigation/starry_page_top_bar.usecase.dart'
     as _starry_ui_src_navigation_starry_page_top_bar_usecase;
+import 'package:starry_ui/src/navigation/starry_page_top_bar_scope.usecase.dart'
+    as _starry_ui_src_navigation_starry_page_top_bar_scope_usecase;
 import 'package:starry_ui/src/navigation/starry_round_action_button.usecase.dart'
     as _starry_ui_src_navigation_starry_round_action_button_usecase;
 import 'package:starry_ui/src/navigation/starry_segmented_control.usecase.dart'
@@ -146,32 +184,177 @@ import 'package:starry_ui/src/text/starry_code_block.usecase.dart'
     as _starry_ui_src_text_starry_code_block_usecase;
 import 'package:starry_ui/src/text/starry_emoji_text.usecase.dart'
     as _starry_ui_src_text_starry_emoji_text_usecase;
+import 'package:starry_ui/src/theme/starry_responsive_builder.usecase.dart'
+    as _starry_ui_src_theme_starry_responsive_builder_usecase;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
-  _widgetbook.WidgetbookFolder(
-    name: 'buttons',
+  _widgetbook.WidgetbookCategory(
+    name: 'Internal',
     children: [
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryAiButton',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'All States',
-            builder: _starry_ui_src_buttons_starry_ai_button_usecase
-                .allStatesStarryAiButton,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Playground',
-            builder: _starry_ui_src_buttons_starry_ai_button_usecase
-                .playgroundStarryAiButton,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Sizes',
-            builder: _starry_ui_src_buttons_starry_ai_button_usecase
-                .sizesStarryAiButton,
+      _widgetbook.WidgetbookFolder(
+        name: 'buttons',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryAiButton',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'All States',
+                builder: _starry_ui_src_buttons_starry_ai_button_usecase
+                    .allStatesStarryAiButton,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Playground',
+                builder: _starry_ui_src_buttons_starry_ai_button_usecase
+                    .playgroundStarryAiButton,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Sizes',
+                builder: _starry_ui_src_buttons_starry_ai_button_usecase
+                    .sizesStarryAiButton,
+              ),
+            ],
           ),
         ],
       ),
+      _widgetbook.WidgetbookFolder(
+        name: 'feedback',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryPulsingWidget',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Pulsing',
+                builder:
+                    _starry_ui_src_feedback_starry_looping_animations_usecase
+                        .pulsingStarryLoopingAnimation,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryRotatingWidget',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Rotating',
+                builder:
+                    _starry_ui_src_feedback_starry_looping_animations_usecase
+                        .rotatingStarryLoopingAnimation,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryScalingWidget',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Scaling',
+                builder:
+                    _starry_ui_src_feedback_starry_looping_animations_usecase
+                        .scalingStarryLoopingAnimation,
+              ),
+            ],
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookFolder(
+        name: 'interactions',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryStateLayer',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'All States',
+                builder: _starry_ui_src_interactions_starry_state_layer_usecase
+                    .allStatesStarryStateLayer,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Playground',
+                builder: _starry_ui_src_interactions_starry_state_layer_usecase
+                    .playgroundStarryStateLayer,
+              ),
+            ],
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookFolder(
+        name: 'layout',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryPageWrapper',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Default',
+                builder: _starry_ui_src_layout_starry_page_wrapper_usecase
+                    .defaultStarryPageWrapper,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Playground',
+                builder: _starry_ui_src_layout_starry_page_wrapper_usecase
+                    .playgroundStarryPageWrapper,
+              ),
+            ],
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookFolder(
+        name: 'media',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryAssetCard',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Empty',
+                builder: _starry_ui_src_media_starry_asset_card_usecase
+                    .emptyStarryAssetCard,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'With media',
+                builder: _starry_ui_src_media_starry_asset_card_usecase
+                    .mediaStarryAssetCard,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryIdentityRow',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'All Densities',
+                builder: _starry_ui_src_media_starry_identity_row_usecase
+                    .allDensitiesStarryIdentityRow,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Playground',
+                builder: _starry_ui_src_media_starry_identity_row_usecase
+                    .playgroundStarryIdentityRow,
+              ),
+            ],
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookFolder(
+        name: 'text',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'StarryEmojiText',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Default',
+                builder: _starry_ui_src_text_starry_emoji_text_usecase
+                    .defaultStarryEmojiText,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Playground',
+                builder: _starry_ui_src_text_starry_emoji_text_usecase
+                    .playgroundStarryEmojiText,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ),
+  _widgetbook.WidgetbookFolder(
+    name: 'buttons',
+    children: [
       _widgetbook.WidgetbookComponent(
         name: 'StarryButton',
         useCases: [
@@ -403,6 +586,21 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'StarryMasonryCard',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_components_starry_masonry_card_usecase
+                .starryMasonryCardVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_components_starry_masonry_card_usecase
+                .starryMasonryCardPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarryRoundIconShell',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -412,11 +610,41 @@ final directories = <_widgetbook.WidgetbookNode>[
           ),
         ],
       ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarrySurface',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_components_starry_surface_usecase
+                .starrySurfaceVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_components_starry_surface_usecase
+                .starrySurfacePlayground,
+          ),
+        ],
+      ),
     ],
   ),
   _widgetbook.WidgetbookFolder(
     name: 'feedback',
     children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryActionBar',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .actionBarExamples,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .actionBarPlayground,
+          ),
+        ],
+      ),
       _widgetbook.WidgetbookComponent(
         name: 'StarryDialog',
         useCases: [
@@ -493,6 +721,21 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'StarryInlineNotice',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_feedback_starry_inline_notice_usecase
+                .noticeVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_feedback_starry_inline_notice_usecase
+                .noticePlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarryInputDialog',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -510,6 +753,11 @@ final directories = <_widgetbook.WidgetbookNode>[
       _widgetbook.WidgetbookComponent(
         name: 'StarryLoadingIndicator',
         useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_feedback_starry_loading_indicator_usecase
+                .loadingVariants,
+          ),
           _widgetbook.WidgetbookUseCase(
             name: 'Default',
             builder: _starry_ui_src_feedback_starry_loading_indicator_usecase
@@ -539,36 +787,6 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With Items',
             builder: _starry_ui_src_feedback_starry_message_list_usecase
                 .withItemsStarryMessageList,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryPulsingWidget',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Pulsing',
-            builder: _starry_ui_src_feedback_starry_looping_animations_usecase
-                .pulsingStarryLoopingAnimation,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryRotatingWidget',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Rotating',
-            builder: _starry_ui_src_feedback_starry_looping_animations_usecase
-                .rotatingStarryLoopingAnimation,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryScalingWidget',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Scaling',
-            builder: _starry_ui_src_feedback_starry_looping_animations_usecase
-                .scalingStarryLoopingAnimation,
           ),
         ],
       ),
@@ -729,6 +947,36 @@ final directories = <_widgetbook.WidgetbookNode>[
   _widgetbook.WidgetbookFolder(
     name: 'inputs',
     children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryCheckbox',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder:
+                _starry_ui_src_inputs_starry_checkbox_usecase.checkboxVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_inputs_starry_checkbox_usecase
+                .checkboxPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryChoiceMatrix<Object>',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_inputs_starry_choice_matrix_usecase
+                .allVariantsStarryChoiceMatrix,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_inputs_starry_choice_matrix_usecase
+                .playgroundStarryChoiceMatrix,
+          ),
+        ],
+      ),
       _widgetbook.WidgetbookComponent(
         name: 'StarryDropdown',
         useCases: [
@@ -909,6 +1157,23 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'StarrySelectableSlidableCard',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder:
+                _starry_ui_src_interactions_starry_selectable_slidable_card_usecase
+                    .starrySelectableSlidableCardVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder:
+                _starry_ui_src_interactions_starry_selectable_slidable_card_usecase
+                    .starrySelectableSlidableCardPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarrySelectedHighlight',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -940,26 +1205,41 @@ final directories = <_widgetbook.WidgetbookNode>[
           ),
         ],
       ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryStateLayer',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'All States',
-            builder: _starry_ui_src_interactions_starry_state_layer_usecase
-                .allStatesStarryStateLayer,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Playground',
-            builder: _starry_ui_src_interactions_starry_state_layer_usecase
-                .playgroundStarryStateLayer,
-          ),
-        ],
-      ),
     ],
   ),
   _widgetbook.WidgetbookFolder(
     name: 'layout',
     children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'SliverMasonryFeed',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_sliver_masonry_feed_usecase
+                .sliverMasonryFeedVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_sliver_masonry_feed_usecase
+                .sliverMasonryFeedPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryAmbientBackground',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_ambient_background_usecase
+                .starryAmbientBackgroundVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_ambient_background_usecase
+                .starryAmbientBackgroundPlayground,
+          ),
+        ],
+      ),
       _widgetbook.WidgetbookComponent(
         name: 'StarryContentSection',
         useCases: [
@@ -976,6 +1256,21 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'StarryContentSectionTheme',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_content_section_theme_usecase
+                .starryContentSectionThemeVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_content_section_theme_usecase
+                .starryContentSectionThemePlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarryDesktopWindowFrame',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -987,6 +1282,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_layout_starry_desktop_window_frame_usecase
                 .playgroundStarryDesktopWindowFrame,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryFormScope',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_inputs_starry_form_scope_usecase
+                .allVariantsStarryFormScope,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_inputs_starry_form_scope_usecase
+                .playgroundStarryFormScope,
           ),
         ],
       ),
@@ -1016,6 +1326,21 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'StarryGroupAction',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_group_action_usecase
+                .starryGroupActionVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_group_action_usecase
+                .starryGroupActionPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarryGroupCard',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -1032,6 +1357,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Frosted',
             builder: _starry_ui_src_layout_starry_group_card_usecase
                 .frostedStarryGroupCard,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryGroupDivider',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_group_divider_usecase
+                .starryGroupDividerVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_group_divider_usecase
+                .starryGroupDividerPlayground,
           ),
         ],
       ),
@@ -1066,17 +1406,17 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
-        name: 'StarryPageWrapper',
+        name: 'StarryPaneDivider',
         useCases: [
           _widgetbook.WidgetbookUseCase(
-            name: 'Default',
-            builder: _starry_ui_src_layout_starry_page_wrapper_usecase
-                .defaultStarryPageWrapper,
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_pane_divider_usecase
+                .starryPaneDividerVariants,
           ),
           _widgetbook.WidgetbookUseCase(
             name: 'Playground',
-            builder: _starry_ui_src_layout_starry_page_wrapper_usecase
-                .playgroundStarryPageWrapper,
+            builder: _starry_ui_src_layout_starry_pane_divider_usecase
+                .starryPaneDividerPlayground,
           ),
         ],
       ),
@@ -1097,6 +1437,36 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With child',
             builder: _starry_ui_src_layout_starry_section_header_usecase
                 .childStarrySectionHeader,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarrySelectionPanel',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_selection_panel_usecase
+                .selectionVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_selection_panel_usecase
+                .selectionPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarrySettingsLayout',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .settingsLayoutExamples,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .settingsLayoutPlayground,
           ),
         ],
       ),
@@ -1128,23 +1498,43 @@ final directories = <_widgetbook.WidgetbookNode>[
     ],
   ),
   _widgetbook.WidgetbookFolder(
-    name: 'media',
+    name: 'markdown',
     children: [
       _widgetbook.WidgetbookComponent(
-        name: 'StarryAssetCard',
+        name: 'StarryMarkdown',
         useCases: [
           _widgetbook.WidgetbookUseCase(
-            name: 'Empty',
-            builder: _starry_ui_src_media_starry_asset_card_usecase
-                .emptyStarryAssetCard,
+            name: 'All Variants',
+            builder: _starry_ui_src_markdown_starry_markdown_usecase
+                .starryMarkdownVariants,
           ),
           _widgetbook.WidgetbookUseCase(
-            name: 'With media',
-            builder: _starry_ui_src_media_starry_asset_card_usecase
-                .mediaStarryAssetCard,
+            name: 'Playground',
+            builder: _starry_ui_src_markdown_starry_markdown_usecase
+                .starryMarkdownPlayground,
           ),
         ],
       ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryUnverifiedImage',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_markdown_starry_unverified_image_usecase
+                .starryUnverifiedImageVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_markdown_starry_unverified_image_usecase
+                .starryUnverifiedImagePlayground,
+          ),
+        ],
+      ),
+    ],
+  ),
+  _widgetbook.WidgetbookFolder(
+    name: 'media',
+    children: [
       _widgetbook.WidgetbookComponent(
         name: 'StarryAvatar',
         useCases: [
@@ -1157,21 +1547,6 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_media_starry_avatar_usecase
                 .playgroundStarryAvatar,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryIdentityRow',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'All Densities',
-            builder: _starry_ui_src_media_starry_identity_row_usecase
-                .allDensitiesStarryIdentityRow,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Playground',
-            builder: _starry_ui_src_media_starry_identity_row_usecase
-                .playgroundStarryIdentityRow,
           ),
         ],
       ),
@@ -1232,6 +1607,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Removable',
             builder: _starry_ui_src_media_starry_reference_card_usecase
                 .removableStarryReferenceCard,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryWorkflowSummary',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_media_starry_workflow_summary_usecase
+                .starryWorkflowSummaryVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_media_starry_workflow_summary_usecase
+                .starryWorkflowSummaryPlayground,
           ),
         ],
       ),
@@ -1307,6 +1697,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With Actions',
             builder: _starry_ui_src_navigation_starry_page_top_bar_usecase
                 .withActionsStarryPageTopBar,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryPageTopBarScope',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_navigation_starry_page_top_bar_scope_usecase
+                .starryPageTopBarScopeVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_navigation_starry_page_top_bar_scope_usecase
+                .starryPageTopBarScopePlayground,
           ),
         ],
       ),
@@ -1481,18 +1886,23 @@ final directories = <_widgetbook.WidgetbookNode>[
           ),
         ],
       ),
+    ],
+  ),
+  _widgetbook.WidgetbookFolder(
+    name: 'theme',
+    children: [
       _widgetbook.WidgetbookComponent(
-        name: 'StarryEmojiText',
+        name: 'StarryResponsiveBuilder',
         useCases: [
           _widgetbook.WidgetbookUseCase(
-            name: 'Default',
-            builder: _starry_ui_src_text_starry_emoji_text_usecase
-                .defaultStarryEmojiText,
+            name: 'All Variants',
+            builder: _starry_ui_src_theme_starry_responsive_builder_usecase
+                .starryResponsiveBuilderVariants,
           ),
           _widgetbook.WidgetbookUseCase(
             name: 'Playground',
-            builder: _starry_ui_src_text_starry_emoji_text_usecase
-                .playgroundStarryEmojiText,
+            builder: _starry_ui_src_theme_starry_responsive_builder_usecase
+                .starryResponsiveBuilderPlayground,
           ),
         ],
       ),

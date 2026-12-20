@@ -65,8 +65,8 @@ class StarrySurface extends StatelessWidget {
         ? null
         : Border.all(color: resolvedBorderColor);
 
-    final content = Container(
-      padding: padding,
+    // Paint the fill below the ink so focus and hover remain visible.
+    return Container(
       clipBehavior: clipBehavior,
       decoration: BoxDecoration(
         color: color ?? s.surface,
@@ -74,17 +74,22 @@ class StarrySurface extends StatelessWidget {
         border: border,
         boxShadow: elevated ? t.elevation.level2 : null,
       ),
-      child: child,
-    );
-
-    if (onTap == null) return content;
-
-    return Semantics(
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(onTap: onTap, borderRadius: radius, child: content),
-      ),
+      child: onTap == null
+          ? Padding(padding: padding ?? EdgeInsets.zero, child: child)
+          : Semantics(
+              button: true,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: radius,
+                  child: Padding(
+                    padding: padding ?? EdgeInsets.zero,
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

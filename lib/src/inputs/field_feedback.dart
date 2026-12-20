@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 
 /// Shared, readable inline validation/help and optional counter for editors.
@@ -30,11 +31,15 @@ class StarryFieldFeedback extends StatelessWidget {
                 liveRegion: hasError,
                 child: Text(
                   message!,
-                  style: t.typography.labelLarge.textStyle.copyWith(
-                    color: hasError
-                        ? t.semantic.errorStrong
-                        : t.semantic.textSecondary,
-                  ),
+                  style:
+                      (StarryFormScope.of(context)
+                              ? context.starrySettings.helper
+                              : t.typography.labelLarge.textStyle)
+                          .copyWith(
+                            color: hasError
+                                ? t.semantic.errorStrong
+                                : t.semantic.textSecondary,
+                          ),
                 ),
               ),
             )
@@ -45,6 +50,31 @@ class StarryFieldFeedback extends StatelessWidget {
             counter!,
           ],
         ],
+      ),
+    );
+  }
+}
+
+class StarryFieldCounter extends StatelessWidget {
+  const StarryFieldCounter({
+    super.key,
+    required this.controller,
+    required this.maxLength,
+  });
+  final TextEditingController controller;
+  final int maxLength;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).extension<StarryTokens>()!;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => Text(
+        '${value.text.characters.length}/$maxLength',
+        style:
+            (StarryFormScope.of(context)
+                    ? context.starrySettings.helper
+                    : t.typography.labelLarge.textStyle)
+                .copyWith(color: t.semantic.textSecondary),
       ),
     );
   }

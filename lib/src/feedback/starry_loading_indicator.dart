@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../foundations/ui_strings.dart';
 
 import '../theme/starry_tokens.dart';
 
@@ -17,6 +18,9 @@ class StarryLoadingIndicator extends StatelessWidget {
     super.key,
     this.size = _kInlineSpinnerSize,
     this.color,
+    this.inline = false,
+    this.value,
+    this.semanticLabel,
     this.strokeWidth = 3.0,
   });
 
@@ -26,6 +30,13 @@ class StarryLoadingIndicator extends StatelessWidget {
   /// Override color. Defaults to `semantic.brand`.
   final Color? color;
 
+  /// Keep the indicator at its intrinsic size inside a row.
+  final bool inline;
+
+  /// A fraction in [0, 1], or null for an indeterminate operation.
+  final double? value;
+  final String? semanticLabel;
+
   /// Stroke width of the spinner ring.
   final double strokeWidth;
 
@@ -33,16 +44,24 @@ class StarryLoadingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
 
-    return Center(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CircularProgressIndicator(
-          strokeWidth: strokeWidth,
-          valueColor: AlwaysStoppedAnimation<Color>(color ?? t.semantic.brand),
-        ),
+    final ink = color ?? t.semantic.brand;
+    final indicator = Semantics(
+      label: semanticLabel ?? UiStrings.of(context).loading,
+      child: SizedBox.square(
+        dimension: size,
+        child: value == null && MediaQuery.disableAnimationsOf(context)
+            ? Icon(Icons.hourglass_empty, size: size, color: ink)
+            : CircularProgressIndicator(
+                value: value,
+                semanticsValue: value == null
+                    ? null
+                    : "${(value!.clamp(0, 1) * 100).round()}%",
+                strokeWidth: strokeWidth,
+                valueColor: AlwaysStoppedAnimation<Color>(ink),
+              ),
       ),
     );
+    return inline ? indicator : Center(child: indicator);
   }
 }
 

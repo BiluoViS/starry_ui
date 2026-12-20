@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../foundations/ui_strings.dart';
 import 'package:flutter/services.dart';
 
 import '../components/disclosure_trigger.dart';
 import '../components/starry_surface.dart';
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 
 /// Half-turn rotation applied to the dropdown chevron between the collapsed and
@@ -59,7 +61,7 @@ class StarryDropdownItem<T> {
 /// following content down — the same split disclosure motion as
 /// [StarryExpandableCard], but the body is a list of selectable rows.
 ///
-///   * the trigger is a fixed-height (`controlMetrics.controlHeight` = 48) pill
+///   * outside forms the trigger is a fixed-height (`controlMetrics.controlHeight` = 48) pill
 ///     row whose corner radius uses the textfield invariant
 ///     `max(radius.xxl, controlHeight / 2)` (= 28), so it reads exactly as tall
 ///     and as round as a single-line [StarryTextField];
@@ -130,7 +132,7 @@ class StarryDropdown<T> extends StatefulWidget {
   final FocusNode? focusNode;
 
   /// Placeholder shown in the trigger while nothing is selected. Defaults to
-  /// `'请选择'`.
+  /// the localized selection prompt.
   final String? hint;
 
   /// Whether the option panel starts expanded.
@@ -148,14 +150,13 @@ class StarryDropdown<T> extends StatefulWidget {
 
   /// Corner radius of the detached option panel. Defaults to `radius.xxl`
   /// (= 28) so it matches the trigger pill. The
-  /// trigger's radius is fixed to the textfield invariant
-  /// (`max(radius.xxl, controlHeight / 2)`) and is not affected by this.
+  /// trigger's radius follows the text field, including inside a [StarryFormScope].
   final BorderRadius? borderRadius;
 
   /// Expansion animation duration. Defaults to `motion.durationMedium`.
   final Duration? animationDuration;
 
-  /// Whether to paint the surface drop shadow (`elevation.level2`).
+  /// Whether to paint the surface drop shadow outside a [StarryFormScope].
   final bool elevated;
 
   /// Uses the `bodyMedium` ramp and a tighter horizontal inset for both the
@@ -458,24 +459,30 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
     final selected = _selectedItem;
+    final form = StarryFormScope.of(context);
+    final compact = form || widget.compact;
+    final inset = compact ? t.spacing.s4 : t.spacing.s5;
 
     // Trigger pill: same height + corner invariant as a single-line textfield.
     // The corner takes max(radius.xxl, controlHeight / 2) so it stays a full
     // pill even if controlHeight ever changes (Skia clamps corner to
     // min(radius, height / 2)).
-    final double triggerRadius = math.max(
-      t.radius.xxl,
-      t.controlMetrics.controlHeight / 2,
-    );
-    final TextStyle ramp = widget.compact
+    final double triggerRadius = form
+        ? t.radius.xl
+        : math.max(t.radius.xxl, t.controlMetrics.controlHeight / 2);
+    final TextStyle ramp = form
+        ? context.starrySettings.fieldValue
+        : compact
         ? t.typography.bodyMedium.textStyle
         : t.typography.bodyLarge.textStyle;
     final Color labelColor = widget.enabled ? s.textPrimary : s.textDisabled;
     final Widget triggerLabel = selected == null
         ? Text(
-            widget.hint ?? '请选择',
+            widget.hint ?? UiStrings.of(context).select,
             style: ramp.copyWith(
-              color: widget.enabled ? s.textTertiary : s.textDisabled,
+              color: widget.enabled
+                  ? (form ? s.textSecondary : s.textTertiary)
+                  : s.textDisabled,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -487,7 +494,35 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
             overflow: TextOverflow.ellipsis,
           );
 
-    final trigger = StarryDisclosureTrigger(
+    final triggerContent = Padding(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      child: Row(
+        children: <Widget>[
+          if (selected?.icon != null) ...<Widget>[
+            IconTheme.merge(
+              data: IconThemeData(
+                size: t.controlMetrics.iconMd,
+                color: labelColor,
+              ),
+              child: selected!.icon!,
+            ),
+            SizedBox(width: t.spacing.s3),
+          ],
+          Expanded(child: triggerLabel),
+          SizedBox(width: t.spacing.s3),
+          RotationTransition(
+            turns: _iconTurns,
+            child: Icon(
+              Icons.expand_more,
+              size: t.controlMetrics.iconMd,
+              color: widget.enabled ? s.textTertiary : s.textDisabled,
+            ),
+          ),
+        ],
+      ),
+    );
+    final disclosure = StarryDisclosureTrigger(
+      embedded: form,
       color: widget.backgroundColor,
       radius: BorderRadius.circular(triggerRadius),
       elevated: widget.elevated,
@@ -497,39 +532,32 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
       value: selected?.label,
       focusNode: _focusNode,
       onKeyEvent: _handleKey,
-      child: SizedBox(
-        height: t.controlMetrics.controlHeight,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? t.spacing.s4 : t.spacing.s5,
-          ),
-          child: Row(
-            children: <Widget>[
-              if (selected?.icon != null) ...<Widget>[
-                IconTheme.merge(
-                  data: IconThemeData(
-                    size: t.controlMetrics.iconMd,
-                    color: labelColor,
-                  ),
-                  child: selected!.icon!,
-                ),
-                SizedBox(width: t.spacing.s3),
-              ],
-              Expanded(child: triggerLabel),
-              SizedBox(width: t.spacing.s3),
-              RotationTransition(
-                turns: _iconTurns,
-                child: Icon(
-                  Icons.expand_more,
-                  size: t.controlMetrics.iconMd,
-                  color: widget.enabled ? s.textTertiary : s.textDisabled,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: form
+          ? ConstrainedBox(
+              constraints: BoxConstraints(minHeight: t.controlMetrics.heightMd),
+              child: triggerContent,
+            )
+          : SizedBox(
+              height: t.controlMetrics.controlHeight,
+              child: triggerContent,
+            ),
     );
+
+    final trigger = form
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color:
+                  widget.backgroundColor ??
+                  (widget.enabled ? s.surface : s.backgroundSecondary),
+              border: Border.all(
+                color: s.border,
+                width: t.controlMetrics.restBorderWidth,
+              ),
+              borderRadius: BorderRadius.circular(triggerRadius),
+            ),
+            child: disclosure,
+          )
+        : disclosure;
 
     // Detached option panel: its own rounded-rectangle surface below the
     // trigger, revealed by the height-factor animation and cross-faded in. The
@@ -545,7 +573,8 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
     // (`_controller.value > 0`): a closed selector is just its trigger, and the
     // rows survive the collapse animation before dropping out of the tree.
     final BorderRadius panelBorderRadius =
-        widget.borderRadius ?? BorderRadius.circular(t.radius.xxl);
+        widget.borderRadius ??
+        BorderRadius.circular(form ? triggerRadius : t.radius.xxl);
     final BorderRadius panelInnerRadius = _innerBorderRadius(
       panelBorderRadius,
       t.controlMetrics.borderThin,
@@ -565,7 +594,7 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
               child: StarrySurface(
                 color: widget.backgroundColor,
                 borderRadius: panelBorderRadius,
-                elevated: widget.elevated,
+                elevated: !form && widget.elevated,
                 child: ClipRRect(
                   borderRadius: panelInnerRadius,
                   child: IgnorePointer(
@@ -577,7 +606,7 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
                         child: Focus(
                           canRequestFocus: false,
                           onKeyEvent: _handleKey,
-                          child: _buildPanelBody(open, t, s),
+                          child: _buildPanelBody(open, t, s, inset, ramp),
                         ),
                       ),
                     ),
@@ -608,7 +637,13 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
   /// Lazy, height-bounded rows with separators painted over the row seams.
   /// The boundaries flanking the selection extend during confirmation;
   /// separators do not consume layout height or pointer events.
-  Widget _buildPanelBody(bool open, StarryTokens t, StarrySemanticColors s) {
+  Widget _buildPanelBody(
+    bool open,
+    StarryTokens t,
+    StarrySemanticColors s,
+    double inset,
+    TextStyle ramp,
+  ) {
     if (!open) {
       return const SizedBox.shrink();
     }
@@ -617,11 +652,9 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
     final double lineThickness = t.controlMetrics.borderThin;
     // Apple aligns a separator's LEFT end with the row's text origin (past the
     // leading indicator) and stops it a standard margin short of the right
-    // wall, so at rest it reads as a short rule. Left inset = content pad (s5)
-    // + indicator (iconMd) + gap (s3); right inset = content pad (s5).
-    final double leadInset =
-        t.spacing.s5 + t.controlMetrics.iconMd + t.spacing.s3;
-    final double trailInset = t.spacing.s5;
+    // wall, so at rest it reads as a short rule.
+    final double leadInset = inset + t.controlMetrics.iconMd + t.spacing.s3;
+    final double trailInset = inset;
     final int sel = _selectedIndex;
     final double extend = _lineExtend.value;
 
@@ -652,6 +685,8 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
                 widget.items[i].value == _effectiveValue,
                 t,
                 s,
+                inset,
+                ramp,
               ),
               if (boundary < widget.items.length)
                 Positioned(
@@ -673,6 +708,8 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
     bool isSelected,
     StarryTokens t,
     StarrySemanticColors s,
+    double inset,
+    TextStyle ramp,
   ) {
     // Persistent single-select indicator: a leading radio that self-declares
     // "pick exactly one" even at rest (nothing selected, no hover). This is the
@@ -721,9 +758,7 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
                   ),
                 )
               : null,
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? t.spacing.s4 : t.spacing.s5,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: inset),
           child: Row(
             children: <Widget>[
               indicator,
@@ -741,13 +776,9 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
               Expanded(
                 child: Text(
                   item.label,
-                  style:
-                      (widget.compact
-                              ? t.typography.bodyMedium.textStyle
-                              : t.typography.bodyLarge.textStyle)
-                          .copyWith(
-                            color: active ? s.textPrimary : s.textDisabled,
-                          ),
+                  style: ramp.copyWith(
+                    color: active ? s.textPrimary : s.textDisabled,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/starry_tokens.dart';
 import 'editable_state_mixin.dart';
+import '../layout/starry_form_scope.dart';
 import 'field_feedback.dart';
 import 'input_shell.dart';
 import 'starry_text_field.dart';
@@ -112,6 +113,11 @@ class _StarryTextAreaState extends State<StarryTextArea>
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
+    final form = !widget.expands && StarryFormScope.of(context);
+    final style = form
+        ? context.starrySettings.fieldValue
+        : (widget.expands ? t.typography.bodyLarge : t.typography.bodyMedium)
+              .textStyle;
     final borderColor = switch (widget.validationState) {
       StarryTextFieldState.none => null,
       StarryTextFieldState.success => s.success,
@@ -135,21 +141,20 @@ class _StarryTextAreaState extends State<StarryTextArea>
       maxLengthEnforcement: widget.maxLengthEnforcement,
       textAlignVertical: TextAlignVertical.top,
       keyboardType: TextInputType.multiline,
-      style: (widget.expands ? t.typography.bodyLarge : t.typography.bodyMedium)
-          .textStyle
-          .copyWith(color: s.textPrimary),
+      style: style.copyWith(color: s.textPrimary),
       decoration: InputDecoration(
         // The shell owns the fill, the border and the horizontal padding, so
         // the field inside it must contribute none of the three.
         isCollapsed: true,
         border: InputBorder.none,
         hintText: widget.hint,
-        hintStyle: t.typography.bodyMedium.textStyle.copyWith(
-          color: s.textDisabled,
-        ),
+        hintStyle: (widget.expands ? t.typography.bodyMedium.textStyle : style)
+            .copyWith(color: widget.enabled ? s.textSecondary : s.textDisabled),
         contentPadding: widget.expands && widget.header != null
             ? EdgeInsets.zero
-            : EdgeInsets.symmetric(vertical: t.spacing.s3),
+            : EdgeInsets.symmetric(
+                vertical: form ? t.spacing.s2 : t.spacing.s3,
+              ),
         counterText: '',
       ),
     );
@@ -162,10 +167,15 @@ class _StarryTextAreaState extends State<StarryTextArea>
     // line, which is what makes the two shapes consistent rather than merely
     // similar.
     final shell = StarryInputShell(
+      form: form,
       focused: isFocused,
       enabled: widget.enabled,
       onTap: requestKeyboard,
-      borderRadius: widget.expands ? t.radius.lg : t.radius.xxl,
+      borderRadius: widget.expands
+          ? t.radius.lg
+          : form
+          ? t.radius.xl
+          : t.radius.xxl,
       // 大型写作面板在浅色背景上仍需明确边界，聚焦后沿用输入家族的品牌色。
       borderColor:
           borderColor ?? (widget.expands && !isFocused ? s.border : null),
@@ -219,13 +229,19 @@ class _StarryTextAreaState extends State<StarryTextArea>
       children: <Widget>[
         if (label != null)
           Padding(
-            padding: EdgeInsets.only(bottom: t.spacing.s2),
+            padding: EdgeInsets.only(
+              bottom: form ? context.starrySettings.labelGap : t.spacing.s2,
+            ),
             child: ExcludeSemantics(
               child: Text(
                 label,
-                style: t.typography.labelLarge.textStyle.copyWith(
-                  color: widget.enabled ? s.textSecondary : s.textDisabled,
-                ),
+                style: form
+                    ? context.starrySettings.fieldLabel
+                    : t.typography.labelLarge.textStyle.copyWith(
+                        color: widget.enabled
+                            ? s.textSecondary
+                            : s.textDisabled,
+                      ),
               ),
             ),
           ),
@@ -239,14 +255,9 @@ class _StarryTextAreaState extends State<StarryTextArea>
                 !widget.expands &&
                     widget.showCounter &&
                     widget.maxLength != null
-                ? ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (context, value, _) => Text(
-                      '${value.text.characters.length}/${widget.maxLength}',
-                      style: t.typography.labelLarge.textStyle.copyWith(
-                        color: s.textSecondary,
-                      ),
-                    ),
+                ? StarryFieldCounter(
+                    controller: controller,
+                    maxLength: widget.maxLength!,
                   )
                 : null,
           ),

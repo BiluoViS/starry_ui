@@ -18,6 +18,8 @@ class StarrySegmentedControl extends StatelessWidget {
     required this.onChanged,
     super.key,
     this.height,
+    this.enabled = true,
+    this.disabledIndices = const <int>{},
     this.borderColor,
     this.separatorColor,
     this.selectedColor,
@@ -32,8 +34,10 @@ class StarrySegmentedControl extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+  final bool enabled;
+  final Set<int> disabledIndices;
 
-  /// Overall control height. Defaults to `controlMetrics.controlHeight`.
+  /// Minimum control height. Defaults to `controlMetrics.controlHeight`.
   final double? height;
 
   /// Outer border color. Defaults to `semantic.brand`.
@@ -65,51 +69,75 @@ class StarrySegmentedControl extends StatelessWidget {
     final effectiveUnselectedTextColor = unselectedTextColor ?? s.textSecondary;
     final textStyle = t.typography.labelMedium.textStyle;
 
-    return Container(
-      height: effectiveHeight,
-      decoration: ShapeDecoration(
-        color: s.surface,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(
-            color: effectiveBorderColor,
-            width: t.controlMetrics.focusBorderWidth,
-          ),
-          borderRadius: BorderRadius.circular(t.radius.full),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0)
-              SizedBox(
-                width: 1,
-                height: effectiveHeight,
-                child: ColoredBox(color: effectiveSeparatorColor),
-              ),
-            Expanded(
-              child: InkWell(
-                onTap: () => onChanged(i),
-                child: DecoratedBox(
-                  decoration: i == selectedIndex
-                      ? BoxDecoration(color: effectiveSelectedColor)
-                      : const BoxDecoration(),
-                  child: Center(
-                    child: Text(
-                      labels[i],
-                      style: textStyle.copyWith(
-                        color: i == selectedIndex
-                            ? effectiveSelectedTextColor
-                            : effectiveUnselectedTextColor,
-                      ),
+    Widget segment(int i) {
+      final enabled = this.enabled && !disabledIndices.contains(i);
+      final selected = i == selectedIndex;
+      return Expanded(
+        child: Semantics(
+          container: true,
+          selected: selected,
+          button: true,
+          enabled: enabled,
+          child: Material(
+            color: selected ? effectiveSelectedColor : s.surface,
+            child: InkWell(
+              onTap: enabled ? () => onChanged(i) : null,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: t.spacing.s2,
+                  vertical: t.spacing.s1,
+                ),
+                child: Center(
+                  child: Text(
+                    labels[i],
+                    textAlign: TextAlign.center,
+                    style: textStyle.copyWith(
+                      color: !enabled
+                          ? s.textDisabled
+                          : selected
+                          ? effectiveSelectedTextColor
+                          : effectiveUnselectedTextColor,
                     ),
                   ),
                 ),
               ),
             ),
+          ),
+        ),
+      );
+    }
+
+    final outline = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(t.radius.full),
+    );
+    final stroke = BorderSide(
+      color: effectiveBorderColor,
+      width: t.controlMetrics.focusBorderWidth,
+    );
+    return Container(
+      constraints: BoxConstraints(minHeight: effectiveHeight),
+      padding: EdgeInsets.all(stroke.width),
+      decoration: ShapeDecoration(color: s.surface, shape: outline),
+      // The segment Materials fill rectangular bounds under the curved ends.
+      // Paint the shared outline last, including during hover and press.
+      foregroundDecoration: ShapeDecoration(
+        shape: outline.copyWith(side: stroke),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              if (i > 0)
+                SizedBox(
+                  width: t.controlMetrics.restBorderWidth,
+                  child: ColoredBox(color: effectiveSeparatorColor),
+                ),
+              segment(i),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -135,7 +135,9 @@ class _StarrySwipeableState extends State<StarrySwipeable>
 
     // Swipe settle animation uses the medium motion token. Set here (rather
     // than in initState) so it resolves from the active theme's tokens.
-    _controller.duration = t.motion.durationMedium;
+    _controller.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : t.motion.durationMedium;
 
     final resolvedRadius =
         widget.borderRadius ?? BorderRadius.circular(t.radius.lg);
@@ -154,8 +156,12 @@ class _StarrySwipeableState extends State<StarrySwipeable>
 
     final stack = Stack(
       children: <Widget>[
-        if (_isSwipeEnabled)
-          Positioned.fill(
+        if (_isSwipeEnabled && _dragExtent < 0)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: _maxDrag,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,37 +186,66 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   Widget _buildAction(BuildContext context, StarrySwipeAction action) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final block = Container(
-      width: widget.actionWidth,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: action.backgroundColor,
         borderRadius: widget.actionBorderRadius,
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Icon(
-            action.icon,
-            color: action.foregroundColor,
-            size: t.controlMetrics.iconLg,
-          ),
-          SizedBox(height: t.spacing.s1 / 2),
-          Text(
-            action.label,
-            textAlign: TextAlign.center,
-            style: t.typography.labelSmall.textStyle.copyWith(
-              color: action.foregroundColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final label = t.typography.labelSmall.textStyle;
+          final lineHeight =
+              MediaQuery.textScalerOf(context).scale(label.fontSize!) *
+              (label.height ?? 1);
+          final showLabel =
+              bounds.maxHeight >=
+              t.controlMetrics.iconLg + t.spacing.s1 + lineHeight;
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Icon(
+                  action.icon,
+                  color: action.foregroundColor,
+                  size: t.controlMetrics.iconLg,
+                ),
+              ),
+              if (showLabel) ...[
+                SizedBox(height: t.spacing.s1),
+                Text(
+                  action.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: label.copyWith(
+                    color: action.foregroundColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
-    return GestureDetector(
-      onTap: () => _closeAndAction(action.onTap),
-      child: widget.actionPadding == null
-          ? block
-          : Padding(padding: widget.actionPadding!, child: block),
+    return SizedBox(
+      width: widget.actionWidth,
+      child: Semantics(
+        button: true,
+        label: action.label,
+        excludeSemantics: true,
+        onTap: () => _closeAndAction(action.onTap),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _closeAndAction(action.onTap),
+            child: Padding(
+              padding: widget.actionPadding ?? EdgeInsets.zero,
+              child: block,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

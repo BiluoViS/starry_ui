@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../inputs/starry_text_field.dart';
-import '../inputs/field_feedback.dart';
-import '../theme/starry_tokens.dart';
 import 'starry_dialog.dart';
 
 /// A small text-input dialog using the shared shell and field.
@@ -97,52 +95,31 @@ class _StarryInputDialogState extends State<StarryInputDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).extension<StarryTokens>()!;
-    return StarryDialog(
+    return StarryDialog.form(
       title: widget.title,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StarryTextField(
-            controller: _controller,
-            focusNode: _focusNode,
-            autofocus: true,
-            label: widget.fieldLabel,
-            hint: widget.hint,
-            validationState: _error == null
-                ? StarryTextFieldState.none
-                : StarryTextFieldState.error,
-            maxLines: widget.maxLines,
-            maxLength: widget.maxLength,
-            textInputAction: widget.maxLines == 1
-                ? TextInputAction.done
-                : TextInputAction.newline,
-            onSubmitted: widget.maxLines == 1 ? (_) => _submit() : null,
-            onChanged: (_) {
-              if (_error != null) {
-                setState(
-                  () => _error = widget.validator?.call(_controller.text),
-                );
-              }
-            },
-          ),
-          StarryFieldFeedback(
-            message: _error ?? widget.helperText,
-            hasError: _error != null,
-            counter: widget.maxLength == null
-                ? null
-                : ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _controller,
-                    builder: (_, value, _) => Text(
-                      '${value.text.characters.length}/${widget.maxLength}',
-                      style: t.typography.labelLarge.textStyle.copyWith(
-                        color: t.semantic.textSecondary,
-                      ),
-                    ),
-                  ),
-          ),
-        ],
+      content: StarryTextField(
+        errorText: _error,
+        helperText: widget.helperText,
+        showCounter: widget.maxLength != null,
+        controller: _controller,
+        focusNode: _focusNode,
+        autofocus: true,
+        label: widget.fieldLabel,
+        hint: widget.hint,
+        validationState: _error == null
+            ? StarryTextFieldState.none
+            : StarryTextFieldState.error,
+        maxLines: widget.maxLines,
+        maxLength: widget.maxLength,
+        textInputAction: widget.maxLines == 1
+            ? TextInputAction.done
+            : TextInputAction.newline,
+        onSubmitted: widget.maxLines == 1 ? (_) => _submit() : null,
+        onChanged: (_) {
+          if (_error != null) {
+            setState(() => _error = widget.validator?.call(_controller.text));
+          }
+        },
       ),
       actions: [
         StarryDialogAction(

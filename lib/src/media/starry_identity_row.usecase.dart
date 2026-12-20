@@ -6,7 +6,11 @@ import '../tags/starry_tag.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_identity_row.dart';
 
-@UseCase(name: 'All Densities', type: StarryIdentityRow)
+@UseCase(
+  path: '[Internal]/media',
+  name: 'All Densities',
+  type: StarryIdentityRow,
+)
 Widget allDensitiesStarryIdentityRow(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Padding(
@@ -42,7 +46,7 @@ Widget allDensitiesStarryIdentityRow(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Playground', type: StarryIdentityRow)
+@UseCase(path: '[Internal]/media', name: 'Playground', type: StarryIdentityRow)
 Widget playgroundStarryIdentityRow(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   final hasSubtitle = context.knobs.boolean(

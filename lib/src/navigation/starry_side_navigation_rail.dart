@@ -51,6 +51,9 @@ class StarrySideNavigationRail extends StatelessWidget {
     this.collapsed = false,
     this.header,
     this.footer,
+    this.backgroundColor,
+    this.showTrailingBorder = true,
+    this.showFooterSeparator = true,
   });
 
   final List<StarrySideNavigationItem> items;
@@ -59,6 +62,12 @@ class StarrySideNavigationRail extends StatelessWidget {
   final bool collapsed;
   final Widget? header;
   final Widget? footer;
+  final Color? backgroundColor;
+  final bool showTrailingBorder;
+
+  /// Whether to paint the horizontal rule above [footer].
+  /// The spacer keeps the footer and destinations in place when hidden.
+  final bool showFooterSeparator;
 
   /// Stable product chrome width, independent of spacing scale.
   static const double expandedWidth = 72;
@@ -80,13 +89,15 @@ class StarrySideNavigationRail extends StatelessWidget {
       curve: t.motion.easingStandard,
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: t.semantic.surface,
-        border: Border(
-          right: BorderSide(
-            color: t.semantic.border,
-            width: t.controlMetrics.borderThin,
-          ),
-        ),
+        color: backgroundColor ?? t.semantic.surface,
+        border: showTrailingBorder
+            ? Border(
+                right: BorderSide(
+                  color: t.semantic.border,
+                  width: t.controlMetrics.borderThin,
+                ),
+              )
+            : null,
       ),
       child: collapsed
           ? const SizedBox.shrink()
@@ -109,11 +120,14 @@ class StarrySideNavigationRail extends StatelessWidget {
                   ),
                 ),
                 if (footer != null) ...[
-                  Divider(
-                    height: t.controlMetrics.borderThin,
-                    thickness: t.controlMetrics.borderThin,
-                    color: t.semantic.border,
-                  ),
+                  if (showFooterSeparator)
+                    Divider(
+                      height: t.controlMetrics.borderThin,
+                      thickness: t.controlMetrics.borderThin,
+                      color: t.semantic.border,
+                    )
+                  else
+                    SizedBox(height: t.controlMetrics.borderThin),
                   Padding(
                     key: const Key('starry-side-navigation-footer'),
                     padding: EdgeInsets.only(

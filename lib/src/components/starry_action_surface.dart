@@ -18,11 +18,6 @@ const double kStarryActionSurfaceWidth = 320;
 /// instead of the panel overflowing.
 const double _kMaxViewportHeightFraction = 0.7;
 
-/// Fallback chrome copy. Callers override them with localized strings; the
-/// component never locks the caller's language (same policy as
-/// [StarryActionList.filterPlaceholder]).
-const String _kDefaultBackTooltip = 'Back';
-
 /// Unified entry for the chat action surfaces: one item list renders as an
 /// anchored floating panel on medium-and-up layouts and as a bottom sheet on
 /// compact layouts, with second-level lists opened as same-panel sub-pages.
@@ -415,7 +410,9 @@ class _StarryActionPanelState extends State<_StarryActionPanel> {
                 children: [
                   if (_isSubPage)
                     IconButton(
-                      tooltip: widget.backTooltip ?? _kDefaultBackTooltip,
+                      tooltip:
+                          widget.backTooltip ??
+                          MaterialLocalizations.of(context).backButtonTooltip,
                       icon: Icon(
                         Icons.arrow_back,
                         size: t.controlMetrics.iconMd,

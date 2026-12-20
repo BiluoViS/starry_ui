@@ -17,6 +17,7 @@ class StarryEmptyState extends StatelessWidget {
     this.title,
     this.message,
     this.action,
+    this.compact = false,
   }) : assert(icon == null || illustration == null),
        assert(illustration == null || title != null || message != null);
 
@@ -38,6 +39,9 @@ class StarryEmptyState extends StatelessWidget {
   /// Optional call-to-action rendered below the message.
   final Widget? action;
 
+  /// Small illustration for a sidebar inside an already-scrollable list.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     if (illustration == null) {
@@ -46,46 +50,42 @@ class StarryEmptyState extends StatelessWidget {
     final t = Theme.of(context).extension<StarryTokens>()!;
     // Keep intrinsic measurement available for SliverFillRemaining. The image
     // shrinks to its parent's width, while short viewports can scroll the copy.
-    final maxSide = t.breakpoints.compact / 2;
-    return Center(
-      child: SingleChildScrollView(
-        child: _buildContent(
-          context,
-          visual: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: maxSide,
-              maxHeight: math.min(
-                maxSide,
-                MediaQuery.sizeOf(context).height / 2,
-              ),
-            ),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Image.asset(
-                illustration!.assetPath,
-                package: StarryIllustration.packageName,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-                frameBuilder: (context, child, frame, synchronouslyLoaded) =>
-                    frame != null || synchronouslyLoaded
-                    ? child
-                    : const SizedBox.expand(),
-                errorBuilder: (context, error, stackTrace) {
-                  FlutterError.reportError(
-                    FlutterErrorDetails(
-                      exception: error,
-                      stack: stackTrace,
-                      library: 'starry_ui',
-                      context: ErrorDescription('loading bundled illustration'),
-                    ),
-                  );
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
+    final maxSide = t.breakpoints.compact / (compact ? 5 : 2);
+    final content = _buildContent(
+      context,
+      visual: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxSide,
+          maxHeight: math.min(maxSide, MediaQuery.sizeOf(context).height / 2),
+        ),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Image.asset(
+            illustration!.assetPath,
+            package: StarryIllustration.packageName,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+            frameBuilder: (context, child, frame, synchronouslyLoaded) =>
+                frame != null || synchronouslyLoaded
+                ? child
+                : const SizedBox.expand(),
+            errorBuilder: (context, error, stackTrace) {
+              FlutterError.reportError(
+                FlutterErrorDetails(
+                  exception: error,
+                  stack: stackTrace,
+                  library: 'starry_ui',
+                  context: ErrorDescription('loading bundled illustration'),
+                ),
+              );
+              return const SizedBox.shrink();
+            },
           ),
         ),
       ),
+    );
+    return Center(
+      child: compact ? content : SingleChildScrollView(child: content),
     );
   }
 

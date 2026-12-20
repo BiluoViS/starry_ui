@@ -21,7 +21,7 @@ import '../components/starry_control_shell.dart';
 ///   * motion      → `motion.durationShort` / `motion.easingStandard`
 ///   * elevation   → `elevation.level1` at rest, lifts to `level2` on focus
 ///
-/// A constant [StarryControlMetrics.focusBorderWidth] border is always painted
+/// The default [StarryControlMetrics.focusBorderWidth] border is always painted
 /// (transparent at rest) so activating focus/validation never changes the
 /// control's measured size. No consumer owns hardcoded shell styling.
 class StarryInputShell extends StatelessWidget {
@@ -35,6 +35,7 @@ class StarryInputShell extends StatelessWidget {
     this.pill = false,
     this.trailingPadding,
     this.soft = false,
+    this.form = false,
     this.controlHeight,
     this.onTap,
   });
@@ -52,6 +53,9 @@ class StarryInputShell extends StatelessWidget {
   /// color/width tokens — no manufactured alpha — so it stays fully
   /// token-driven. Defaults to false, leaving the standard shell unchanged.
   final bool soft;
+
+  /// Draw the form border over the field so all of its height stays clickable.
+  final bool form;
 
   /// Visual height of this input shell. Null keeps the standard
   /// [StarryControlMetrics.controlHeight]; compact input variants pass another
@@ -149,12 +153,15 @@ class StarryInputShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
-    final double end = trailingPadding ?? endPadding(t);
+    final inset = form ? t.spacing.s4 : endPadding(t);
+    final double end = trailingPadding ?? inset;
     // Soft variant: a constant thinner border (no layout shift within the
     // widget) whose color is neutral at rest and brand on focus, over a light
     // quiet fill. Standard variant delegates to the shared active-border rule
     // (transparent at rest, brand on focus) over the surface fill.
-    final BorderSide shellSide = soft
+    final BorderSide shellSide = form
+        ? BorderSide.none
+        : soft
         ? BorderSide(
             color: borderColor ?? (focused ? s.brand : s.border),
             width: t.controlMetrics.restBorderWidth,
@@ -167,19 +174,24 @@ class StarryInputShell extends StatelessWidget {
     final Color fill = enabled
         ? (soft ? s.backgroundSecondary : s.surface)
         : s.backgroundSecondary;
+    final corners = BorderRadius.circular(borderRadius ?? t.radius.lg);
     final shell = StarryAnimatedControlShell(
       shellBorderSide: shellSide,
       backgroundColor: fill,
-      shellBoxShadow: focused ? t.elevation.level2 : t.elevation.level1,
+      shellBoxShadow: form
+          ? const []
+          : focused
+          ? t.elevation.level2
+          : t.elevation.level1,
       pill: pill,
-      shellBorderRadius: pill
-          ? null
-          : BorderRadius.circular(borderRadius ?? t.radius.lg),
+      shellBorderRadius: pill ? null : corners,
       height: controlHeight,
       constraints: BoxConstraints(
-        minHeight: controlHeight ?? t.controlMetrics.controlHeight,
+        minHeight: form
+            ? t.controlMetrics.heightMd
+            : controlHeight ?? t.controlMetrics.controlHeight,
       ),
-      padding: EdgeInsetsDirectional.only(start: endPadding(t), end: end),
+      padding: EdgeInsetsDirectional.only(start: inset, end: end),
       child: child,
     );
     return TextFieldTapRegion(
@@ -187,7 +199,21 @@ class StarryInputShell extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTap: enabled ? onTap : null,
-        child: shell,
+        child: form
+            ? DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: corners,
+                  border: Border.all(
+                    color: borderColor ?? (focused ? s.brandStrong : s.border),
+                    width: focused
+                        ? t.controlMetrics.focusBorderWidth
+                        : t.controlMetrics.restBorderWidth,
+                  ),
+                ),
+                child: shell,
+              )
+            : shell,
       ),
     );
   }

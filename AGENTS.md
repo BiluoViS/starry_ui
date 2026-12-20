@@ -401,7 +401,7 @@ App 图标圆角 ≈ 22.37% × 边长
    50+ 列表虚拟化(`ListView.builder`);只动画 transform/opacity。
 4. **风格选择 (HIGH)** — 风格与产品一致;**禁止 emoji 当图标**,用矢量
    `Icons.*`;状态(hover/pressed/disabled)视觉清晰;每屏一个主 CTA。
-5. **布局响应 (HIGH)** — 移动优先;断点 375/768/1024/1440;无横向滚动;
+5. **布局响应 (HIGH)** — 移动优先;断点遵循 StarryBreakpoints 600/840/1200/1600;无横向滚动;
    正文移动端 ≥16;固定元素给底层内容留安全 padding。
 6. **字体配色 (MEDIUM)** — 行高 1.5+;语义色 token;暗色用降饱和变体而非反色;
    数字列/价格/计时用 tabular figures 防抖动。

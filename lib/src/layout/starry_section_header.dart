@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
+import 'starry_form_scope.dart';
 
 /// Visual tone for the [StarrySectionHeader] title.
 enum StarrySectionHeaderTone {
@@ -70,6 +71,9 @@ class StarrySectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<StarryTokens>()!;
     final s = tokens.semantic;
+    final settings = StarryFormScope.of(context)
+        ? context.starrySettings
+        : null;
 
     final titleColor = tone == StarrySectionHeaderTone.primary
         ? s.textPrimary
@@ -115,7 +119,12 @@ class StarrySectionHeader extends StatelessWidget {
                   header: true,
                   child: Text(
                     title!,
-                    style: emphasis
+                    style: settings != null
+                        ? settings.sectionTitle.copyWith(
+                            color: titleColor,
+                            fontWeight: titleFontWeight,
+                          )
+                        : emphasis
                         ? tokens.typography.titleMedium.textStyle.copyWith(
                             color: titleColor,
                             fontWeight: titleFontWeight ?? FontWeight.w600,
@@ -140,11 +149,13 @@ class StarrySectionHeader extends StatelessWidget {
           padding: EdgeInsets.only(top: tokens.spacing.s1),
           child: Text(
             subtitle!,
-            style: tokens.typography.bodySmall.textStyle.copyWith(
-              color: s.textSecondary,
-              fontWeight: FontWeight.w400,
-              letterSpacing: tokens.letterSpacing.wider,
-            ),
+            style:
+                settings?.helper ??
+                tokens.typography.bodySmall.textStyle.copyWith(
+                  color: s.textSecondary,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: tokens.letterSpacing.wider,
+                ),
           ),
         ),
       );
@@ -166,10 +177,12 @@ class StarrySectionHeader extends StatelessWidget {
                 ),
           child: Text(
             description!,
-            style: tokens.typography.bodySmall.textStyle.copyWith(
-              color: s.textSecondary,
-              fontWeight: FontWeight.w400,
-            ),
+            style:
+                settings?.helper ??
+                tokens.typography.bodySmall.textStyle.copyWith(
+                  color: s.textSecondary,
+                  fontWeight: FontWeight.w400,
+                ),
           ),
         ),
       );

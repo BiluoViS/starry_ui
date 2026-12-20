@@ -5,7 +5,11 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_looping_animations.dart';
 
-@UseCase(name: 'Pulsing', type: StarryPulsingWidget)
+@UseCase(
+  path: '[Internal]/feedback',
+  name: 'Pulsing',
+  type: StarryPulsingWidget,
+)
 Widget pulsingStarryLoopingAnimation(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Center(
@@ -23,7 +27,11 @@ Widget pulsingStarryLoopingAnimation(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Rotating', type: StarryRotatingWidget)
+@UseCase(
+  path: '[Internal]/feedback',
+  name: 'Rotating',
+  type: StarryRotatingWidget,
+)
 Widget rotatingStarryLoopingAnimation(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Center(
@@ -35,7 +43,11 @@ Widget rotatingStarryLoopingAnimation(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Scaling', type: StarryScalingWidget)
+@UseCase(
+  path: '[Internal]/feedback',
+  name: 'Scaling',
+  type: StarryScalingWidget,
+)
 Widget scalingStarryLoopingAnimation(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Center(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'starry_skeleton_timing.dart';
+import 'starry_error_widget.dart';
+import '../foundations/ui_strings.dart';
 
 /// Declarative loading / empty / error / content switch with skeleton
 /// anti-flicker timing.
@@ -38,7 +40,7 @@ class StarrySkeletonOrContent extends StatefulWidget {
   /// When non-null, the error branch renders instead of any other state.
   final Object? error;
 
-  /// Optional retry callback forwarded to [errorBuilder] consumers.
+  /// Retry for the default error view. Custom builders own their actions.
   final VoidCallback? onRetry;
 
   /// Builds the skeleton placeholder shown while loading.
@@ -50,7 +52,7 @@ class StarrySkeletonOrContent extends StatefulWidget {
   /// Builds the empty-state view. Falls back to [SizedBox.shrink] when null.
   final WidgetBuilder? emptyBuilder;
 
-  /// Builds the error view. Falls back to [SizedBox.shrink] when null.
+  /// The default compact error view can offer [onRetry].
   final Widget Function(BuildContext context, Object error)? errorBuilder;
 
   /// Keep already-rendered non-empty content on screen during a refresh.
@@ -91,11 +93,15 @@ class _StarrySkeletonOrContentState extends State<StarrySkeletonOrContent>
     final error = widget.error;
     if (error != null) {
       final builder = widget.errorBuilder;
-      if (builder != null) return builder(context, error);
-      return const SizedBox.shrink();
+      return builder?.call(context, error) ??
+          StarryErrorWidget.compact(
+            title: error is String ? error : UiStrings.of(context).failure,
+            onRetry: widget.onRetry,
+          );
     }
 
-    if (showSkeleton && widget.isLoading) {
+    if (waitingForSkeleton) return const SizedBox.shrink();
+    if (showSkeleton) {
       return widget.skeletonBuilder(context);
     }
 

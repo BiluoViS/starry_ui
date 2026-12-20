@@ -151,7 +151,7 @@ void main() {
     StarryWindowVisualState.normal,
     StarryWindowVisualState.maximized,
   ]) {
-    testWidgets('Windows ${state.name} has a single flush surface at 150%', (
+    testWidgets('Windows ${state.name} preserves caption hit areas at 150%', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1.5;
@@ -171,21 +171,47 @@ void main() {
       final title = find.byKey(StarryDesktopWindowFrame.titleBarKey);
       final content = find.byKey(StarryDesktopWindowFrame.contentKey);
       final page = find.byKey(const ValueKey<String>('content'));
+      final tokens = StarryTokens.light;
+      final normal = state == StarryWindowVisualState.normal;
       expect(tester.getRect(frame), const Rect.fromLTWH(0, 0, 800, 600));
       expect(tester.getRect(title), const Rect.fromLTWH(0, 0, 800, 48));
-      expect(tester.getRect(content), const Rect.fromLTWH(0, 48, 800, 552));
+      expect(
+        tester.getRect(content),
+        normal
+            ? const Rect.fromLTRB(8, 48, 792, 592)
+            : const Rect.fromLTWH(0, 48, 800, 552),
+      );
       expect(tester.getRect(page), tester.getRect(content));
       expect(
         tester.widget<ColoredBox>(frame).color,
-        Theme.of(tester.element(frame)).scaffoldBackgroundColor,
+        normal
+            ? tokens.semantic.backgroundTertiary
+            : tokens.semantic.background,
       );
-      // Inspect only the path from the page to the frame. The buttons may
-      // still paint their own hover backgrounds and focus feedback.
-      tester.element(page).visitAncestorElements((element) {
-        expect(element.widget, isNot(isA<DecoratedBox>()));
-        expect(element.widget, isNot(isA<ClipRRect>()));
-        return element.widget.key != StarryDesktopWindowFrame.frameKey;
-      });
+      final innerFrame = tester.widget<DecoratedBox>(content);
+      final decoration = innerFrame.decoration as BoxDecoration;
+      final clip = innerFrame.child! as ClipRRect;
+      if (normal) {
+        // Paint above the page so an opaque route cannot cover the outline.
+        expect(innerFrame.position, DecorationPosition.foreground);
+        expect(
+          decoration.borderRadius,
+          BorderRadius.circular(tokens.radius.xs),
+        );
+        expect(clip.borderRadius, decoration.borderRadius);
+        expect(clip.clipBehavior, Clip.antiAlias);
+        expect(
+          decoration.border,
+          Border.all(
+            color: tokens.semantic.border,
+            width: tokens.controlMetrics.borderThin,
+          ),
+        );
+      } else {
+        expect(decoration, const BoxDecoration());
+        expect(clip.borderRadius, BorderRadius.zero);
+        expect(clip.clipBehavior, Clip.hardEdge);
+      }
 
       // Pin the physical hit rectangles used by the Windows runner. With a
       // 4 DIP trailing inset each 48 DIP control occupies 72 physical pixels.

@@ -127,7 +127,7 @@ void main() {
       );
     });
 
-    testWidgets('enabled destructive uses semantic.error / onError', (
+    testWidgets('enabled destructive uses semantic.errorStrong / onError', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -141,7 +141,10 @@ void main() {
       );
       final t = _tokens(tester, find.byType(StarryButton));
       final style = tester.widget<TextButton>(find.byType(TextButton)).style!;
-      expect(style.backgroundColor!.resolve(<WidgetState>{}), t.semantic.error);
+      expect(
+        style.backgroundColor!.resolve(<WidgetState>{}),
+        t.semantic.errorStrong,
+      );
       expect(
         style.foregroundColor!.resolve(<WidgetState>{}),
         t.semantic.onError,

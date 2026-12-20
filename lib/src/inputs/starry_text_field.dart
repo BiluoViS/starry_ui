@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 import 'input_shell.dart';
 import 'editable_state_mixin.dart';
 import 'field_clear_button.dart';
+import 'field_feedback.dart';
 
 enum StarryTextFieldState { none, success, warning, error }
 
@@ -182,10 +184,12 @@ class _StarryTextFieldState extends State<StarryTextField>
     widget.onChanged?.call('');
   }
 
-  Widget _buildInput(StarryTokens t) {
+  Widget _buildInput(StarryTokens t, {bool form = false}) {
     final isTitle = widget._isComposerTitle;
-    final style =
-        (isTitle ? t.typography.titleLarge : t.typography.bodyMedium).textStyle;
+    final style = form && !isTitle
+        ? context.starrySettings.fieldValue
+        : (isTitle ? t.typography.titleLarge : t.typography.bodyMedium)
+              .textStyle;
     final field = TextField(
       controller: controller,
       focusNode: focusNode,
@@ -241,11 +245,15 @@ class _StarryTextFieldState extends State<StarryTextField>
                   t.semantic.textTertiary,
                   t.opacity.disabledContent,
                 )
+              : widget.enabled
+              ? t.semantic.textSecondary
               : t.semantic.textDisabled,
         ),
         contentPadding: isTitle
             ? EdgeInsets.zero
-            : EdgeInsets.symmetric(vertical: t.spacing.s3),
+            : EdgeInsets.symmetric(
+                vertical: form ? t.spacing.s2 : t.spacing.s3,
+              ),
       ),
     );
     final label = widget.label;
@@ -256,6 +264,7 @@ class _StarryTextFieldState extends State<StarryTextField>
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     if (widget._isComposerTitle) return _buildInput(t);
+    final form = StarryFormScope.of(context);
     final s = t.semantic;
     final borderColor = switch (widget.validationState) {
       StarryTextFieldState.none => null,
@@ -266,9 +275,6 @@ class _StarryTextFieldState extends State<StarryTextField>
     final message = widget.validationState == StarryTextFieldState.error
         ? widget.errorText
         : widget.helperText;
-    final messageColor = widget.validationState == StarryTextFieldState.error
-        ? s.error
-        : s.textTertiary;
     final leading =
         widget.leading ??
         (widget.prefixIcon == null
@@ -276,7 +282,7 @@ class _StarryTextFieldState extends State<StarryTextField>
             : Icon(
                 widget.prefixIcon,
                 size: t.controlMetrics.iconMd,
-                color: s.textTertiary,
+                color: form ? s.textSecondary : s.textTertiary,
               ));
 
     return Column(
@@ -287,12 +293,16 @@ class _StarryTextFieldState extends State<StarryTextField>
           ExcludeSemantics(
             child: Text(
               widget.label!,
-              style: t.typography.labelLarge.textStyle.copyWith(
-                color: s.textSecondary,
-              ),
+              style: form
+                  ? context.starrySettings.fieldLabel
+                  : t.typography.labelLarge.textStyle.copyWith(
+                      color: s.textSecondary,
+                    ),
             ),
           ),
-          SizedBox(height: t.spacing.s2),
+          SizedBox(
+            height: form ? context.starrySettings.labelGap : t.spacing.s2,
+          ),
         ],
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
@@ -346,11 +356,12 @@ class _StarryTextFieldState extends State<StarryTextField>
               ],
             ];
             return StarryInputShell(
+              form: form,
               focused: isFocused,
               enabled: widget.enabled,
               onTap: requestKeyboard,
               borderColor: borderColor,
-              // A single fixed corner radius drives both shapes via Skia's clamp
+              // Outside forms a single radius drives both shapes via Skia's clamp
               // (corner = min(radius, height / 2)):
               //   * single-line (height == controlHeight): half-height <= radius, so
               //     the corner clamps to a full pill;
@@ -361,17 +372,16 @@ class _StarryTextFieldState extends State<StarryTextField>
               // fact that xxl (28) currently exceeds the half-height (24) — it stays
               // correct if controlHeight ever changes. No `pill` flag / no layout
               // measurement, and the shape transitions smoothly as the field grows.
-              borderRadius: math.max(
-                t.radius.xxl,
-                t.controlMetrics.controlHeight / 2,
-              ),
+              borderRadius: form
+                  ? t.radius.xl
+                  : math.max(t.radius.xxl, t.controlMetrics.controlHeight / 2),
               child: Row(
                 children: <Widget>[
                   if (leading != null) ...<Widget>[
                     leading,
                     SizedBox(width: widget.leadingGap ?? t.spacing.s3),
                   ],
-                  Expanded(child: _buildInput(t)),
+                  Expanded(child: _buildInput(t, form: form)),
                   if (trailingChildren.isNotEmpty) ...<Widget>[
                     // Mirror the leading gap (`s3`) so text-to-affordance
                     // spacing is symmetric on both ends.
@@ -383,35 +393,16 @@ class _StarryTextFieldState extends State<StarryTextField>
             );
           },
         ),
-        if (message != null || (widget.showCounter && widget.maxLength != null))
-          Padding(
-            padding: EdgeInsets.only(top: t.spacing.s2),
-            child: Row(
-              children: <Widget>[
-                if (message != null)
-                  Expanded(
-                    child: Text(
-                      message,
-                      style: t.typography.labelLarge.textStyle.copyWith(
-                        color: messageColor,
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                if (widget.showCounter && widget.maxLength != null)
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (context, value, _) => Text(
-                      '${value.text.characters.length}/${widget.maxLength}',
-                      style: t.typography.labelLarge.textStyle.copyWith(
-                        color: s.textTertiary,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        StarryFieldFeedback(
+          message: message,
+          hasError: widget.validationState == StarryTextFieldState.error,
+          counter: widget.showCounter && widget.maxLength != null
+              ? StarryFieldCounter(
+                  controller: controller,
+                  maxLength: widget.maxLength!,
+                )
+              : null,
+        ),
       ],
     );
   }

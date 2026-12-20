@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../components/starry_control_shell.dart';
@@ -58,10 +60,26 @@ class StarryDockBar extends StatelessWidget {
   /// Optional leading affordance rendered before the tab pill.
   final Widget? leading;
 
+  static const _lineHeight = 1.1;
+
+  /// The space to reserve for the dock, excluding system insets and dividers.
+  static double heightOf(BuildContext context) {
+    final t = Theme.of(context).extension<StarryTokens>() ?? StarryTokens.light;
+    final fontSize = t.typography.labelSmall.textStyle.fontSize!;
+    final label = MediaQuery.textScalerOf(context).scale(fontSize);
+    return math.max(
+      t.controlMetrics.heightLg,
+      t.spacing.s1 * 2 +
+          t.controlMetrics.iconMd +
+          t.spacing.s1 / 2 +
+          (label * _lineHeight).ceilToDouble(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
-    final h = t.controlMetrics.heightLg;
+    final h = heightOf(context);
     final iconSize = t.controlMetrics.iconMd;
     final radius = BorderRadius.circular(h / 2);
 
@@ -132,7 +150,7 @@ class _DockTabButtonState extends State<_DockTabButton> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
-    final radius = BorderRadius.circular(t.controlMetrics.heightLg / 2);
+    final radius = BorderRadius.circular(StarryDockBar.heightOf(context) / 2);
 
     // Selected controls tint with brand (Starry brand deviation); neutral
     // controls use the secondary text color (MD3 onSurfaceVariant analogue).
@@ -232,13 +250,13 @@ class _DockTabButtonState extends State<_DockTabButton> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         iconWidget,
-        SizedBox(height: t.spacing.s0 + 2),
+        SizedBox(height: t.spacing.s1 / 2),
         Text(
           item.label,
           style: t.typography.labelSmall.textStyle.copyWith(
             color: color,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            height: 1.1,
+            height: StarryDockBar._lineHeight,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

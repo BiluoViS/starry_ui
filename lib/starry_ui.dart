@@ -46,6 +46,7 @@ export 'src/components/starry_data_table.dart';
 
 // Feedback.
 export 'src/feedback/starry_dialog.dart';
+export 'src/feedback/starry_inline_notice.dart';
 export 'src/feedback/starry_input_dialog.dart';
 export 'src/feedback/starry_message_list.dart';
 export 'src/feedback/starry_empty_state.dart';
@@ -56,10 +57,12 @@ export 'src/feedback/starry_skeleton_or_content.dart';
 export 'src/feedback/starry_sliver_skeleton_or_content.dart';
 
 // Inputs.
+export 'src/inputs/starry_choice_matrix.dart';
 export 'src/inputs/starry_search_input.dart';
 export 'src/inputs/starry_dropdown.dart';
 export 'src/inputs/starry_slider.dart';
 export 'src/inputs/starry_switch.dart';
+export 'src/inputs/starry_checkbox.dart';
 export 'src/inputs/starry_text_field.dart';
 export 'src/inputs/starry_number_field.dart';
 export 'src/inputs/starry_textarea.dart';
@@ -73,6 +76,9 @@ export 'src/interactions/starry_slidable_drawer.dart';
 export 'src/interactions/starry_swipe_action.dart';
 
 // Layout.
+export 'src/layout/starry_form_scope.dart';
+export 'src/layout/starry_settings_layout.dart';
+export 'src/layout/starry_selection_panel.dart';
 export 'src/layout/masonry_feed_metrics.dart';
 export 'src/layout/sliver_masonry_feed.dart';
 export 'src/layout/starry_ambient_background.dart';
@@ -82,6 +88,7 @@ export 'src/layout/starry_content_section.dart';
 export 'src/layout/starry_gradient_fallback.dart';
 export 'src/layout/starry_immersive_background.dart';
 export 'src/layout/starry_master_detail_layout.dart';
+export 'src/layout/starry_pane_divider.dart';
 export 'src/layout/starry_group_card.dart';
 export 'src/layout/starry_section_header.dart';
 export 'src/layout/starry_settings_tile.dart';
@@ -103,3 +110,4 @@ export 'src/tags/starry_tag.dart';
 
 // Text.
 export 'src/text/starry_code_block.dart';
+export 'src/markdown/starry_markdown.dart';

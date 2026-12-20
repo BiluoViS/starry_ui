@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../buttons/starry_button.dart';
+import 'starry_inline_notice.dart';
+import '../foundations/ui_strings.dart';
 import '../buttons/starry_text_button.dart';
 import '../theme/starry_tokens.dart';
 
@@ -25,7 +27,7 @@ class StarryErrorWidget extends StatelessWidget {
     this.message,
     this.details,
     this.onRetry,
-    this.retryLabel = 'Retry',
+    this.retryLabel,
     this.showDetails = false,
   }) : _compact = false;
 
@@ -36,7 +38,7 @@ class StarryErrorWidget extends StatelessWidget {
     this.icon,
     this.message,
     this.onRetry,
-    this.retryLabel = 'Retry',
+    this.retryLabel,
   }) : _compact = true,
        details = null,
        showDetails = false;
@@ -61,7 +63,7 @@ class StarryErrorWidget extends StatelessWidget {
   final VoidCallback? onRetry;
 
   /// Label for the retry button. Host supplies the localized string.
-  final String retryLabel;
+  final String? retryLabel;
 
   /// Whether to render the [details] block. Ignored when [details] is null.
   final bool showDetails;
@@ -69,7 +71,8 @@ class StarryErrorWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
-    if (_compact) return _buildCompact(t);
+    final retry = retryLabel ?? UiStrings.of(context).retry;
+    if (_compact) return _buildCompact(retry);
     final s = t.semantic;
 
     return Center(
@@ -127,7 +130,7 @@ class StarryErrorWidget extends StatelessWidget {
             if (onRetry != null) ...<Widget>[
               SizedBox(height: t.spacing.s6),
               StarryButton(
-                label: retryLabel,
+                label: retry,
                 onPressed: onRetry,
                 icon: Icons.refresh,
                 pressScale: true,
@@ -139,65 +142,15 @@ class StarryErrorWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildCompact(StarryTokens t) {
-    final description = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconTheme(
-          data: IconThemeData(
-            color: t.semantic.errorStrong,
-            size: t.controlMetrics.iconLg,
-          ),
-          child: icon ?? const Icon(Icons.error_outline),
-        ),
-        SizedBox(width: t.spacing.s2),
-        Flexible(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title!,
-                style: t.typography.bodyMedium.textStyle.copyWith(
-                  color: t.semantic.textPrimary,
-                ),
-              ),
-              if (message != null) ...[
-                SizedBox(height: t.spacing.s1),
-                Text(
-                  message!,
-                  style: t.typography.bodySmall.textStyle.copyWith(
-                    color: t.semantic.textSecondary,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.semantic.errorBg,
-        borderRadius: BorderRadius.circular(t.radius.md),
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: t.spacing.s3,
-          vertical: onRetry == null ? t.spacing.s3 : t.spacing.s1,
-        ),
-        child: OverflowBar(
-          alignment: MainAxisAlignment.spaceBetween,
-          spacing: t.spacing.s2,
-          overflowSpacing: t.spacing.s1,
-          overflowAlignment: OverflowBarAlignment.start,
-          children: [
-            description,
-            if (onRetry != null)
-              StarryTextButton(label: retryLabel, onPressed: onRetry),
-          ],
-        ),
-      ),
+  Widget _buildCompact(String retryLabel) {
+    return StarryInlineNotice(
+      tone: StarryNoticeTone.error,
+      title: title,
+      message: message,
+      icon: icon,
+      action: onRetry == null
+          ? null
+          : StarryTextButton(label: retryLabel, onPressed: onRetry),
     );
   }
 }

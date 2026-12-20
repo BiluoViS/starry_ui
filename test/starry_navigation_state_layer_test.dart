@@ -167,6 +167,34 @@ void main() {
       StarryNavItem(label: 'Me', icon: Icons.person),
     ];
 
+    testWidgets('dock grows with labels and keeps tabs interactive', (
+      tester,
+    ) async {
+      var selected = -1;
+      await tester.pumpWidget(
+        _host(
+          StarryDockBar(
+            items: items(),
+            currentIndex: 0,
+            onTap: (i) => selected = i,
+          ),
+        ),
+      );
+      final dock = find.byType(StarryDockBar);
+      final base = tester.getSize(dock).height;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final scale in [2.0, 3.0]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpAndSettle();
+        final height = tester.getSize(dock).height;
+        expect(height, greaterThan(base));
+        expect(height, StarryDockBar.heightOf(tester.element(dock)));
+        expect(tester.takeException(), isNull);
+      }
+      await tester.tap(find.text('Search'));
+      expect(selected, 1);
+    });
+
     testWidgets('renders all tabs and reports the tapped index', (
       tester,
     ) async {

@@ -35,7 +35,7 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
 
   Timer? _appearTimer;
   Timer? _minShowTimer;
-  DateTime? _skeletonShownAt;
+  Duration? _skeletonShownAt;
   bool _showSkeleton = false;
   bool _hasShownContentOnce = false;
 
@@ -44,6 +44,12 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
 
   /// Whether the skeleton should currently be shown. Read this in `build`.
   bool get showSkeleton => _showSkeleton;
+  bool get waitingForSkeleton =>
+      skeletonIsLoading &&
+      !_showSkeleton &&
+      !(skeletonKeepContentWhileLoading &&
+          _hasShownContentOnce &&
+          !skeletonIsEmpty);
 
   @override
   void didChangeDependencies() {
@@ -74,6 +80,7 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
   void _syncTimers() {
     final hasError = skeletonError != null;
     if (hasError) {
+      _hasShownContentOnce = false;
       _appearTimer?.cancel();
       _minShowTimer?.cancel();
       _showSkeleton = false;
@@ -85,7 +92,7 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
         skeletonKeepContentWhileLoading &&
         _hasShownContentOnce &&
         !skeletonIsEmpty;
-    if (preferContentWhileLoading) {
+    if (skeletonIsLoading && preferContentWhileLoading) {
       _appearTimer?.cancel();
       _minShowTimer?.cancel();
       _showSkeleton = false;
@@ -103,7 +110,8 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
         if (!skeletonIsLoading || skeletonError != null) return;
         setState(() {
           _showSkeleton = true;
-          _skeletonShownAt = DateTime.now();
+          _skeletonShownAt =
+              WidgetsBinding.instance.currentSystemFrameTimeStamp;
         });
       });
       return;
@@ -122,7 +130,8 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
       return;
     }
 
-    final elapsed = DateTime.now().difference(shownAt);
+    final elapsed =
+        WidgetsBinding.instance.currentSystemFrameTimeStamp - shownAt;
     final remaining = _minShowTime - elapsed;
     if (remaining <= Duration.zero) {
       _showSkeleton = false;

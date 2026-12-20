@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
+import '../interactions/starry_state_layer.dart';
+import '../inputs/starry_checkbox.dart';
 import '../inputs/starry_switch.dart';
+import 'starry_form_scope.dart';
 
 /// A single settings row rendered on the Starry design-system tokens.
 ///
-/// Three intents are exposed via named constructors:
+/// Four intents are exposed via named constructors:
 /// * [StarrySettingsTile.navigation] — a tappable row with a trailing chevron.
 /// * [StarrySettingsTile.value] — a row showing a trailing value string.
 /// * [StarrySettingsTile.toggle] — a row whose trailing control is a
 ///   [StarrySwitch].
+/// * [StarrySettingsTile.checkbox] — a choice applied on confirmation.
 ///
 /// The default constructor is the fully-flexible form (custom trailing widget,
-/// explicit chevron/divider, etc.). Foreground defaults to `textTertiary`;
-/// `destructive` swaps it to `semantic.error`. Selection tints the background
+/// explicit chevron/divider, etc.). Foreground defaults to `textPrimary`;
+/// `destructive` swaps it to `semantic.errorStrong`. Selection tints the background
 /// with the brand color at the `accentSurface` opacity. All spacing, radius,
 /// typography, and motion come from [StarryTokens]; no `ColorScheme` lookups.
 /// When [showChevron] is true the chevron renders only if the row can actually
@@ -47,7 +51,7 @@ class StarrySettingsTile extends StatefulWidget {
     this.titleWeight,
     this.toggleValue,
     this.onToggleChanged,
-  });
+  }) : _checkbox = false;
 
   const StarrySettingsTile.navigation({
     required this.title,
@@ -71,7 +75,8 @@ class StarrySettingsTile extends StatefulWidget {
     this.semanticsLabel,
     this.minHeight,
     this.showChevron = true,
-  }) : trailing = null,
+  }) : _checkbox = false,
+       trailing = null,
        trailingText = null,
        titleWeight = null,
        toggleValue = null,
@@ -100,7 +105,8 @@ class StarrySettingsTile extends StatefulWidget {
     this.foregroundColor,
     this.semanticsLabel,
     this.minHeight,
-  }) : trailing = null,
+  }) : _checkbox = false,
+       trailing = null,
        titleWeight = null,
        toggleValue = null,
        onToggleChanged = null;
@@ -126,7 +132,8 @@ class StarrySettingsTile extends StatefulWidget {
     this.foregroundColor,
     this.semanticsLabel,
     this.minHeight,
-  }) : trailing = null,
+  }) : _checkbox = false,
+       trailing = null,
        trailingText = null,
        titleWeight = null,
        onTap = null,
@@ -135,6 +142,37 @@ class StarrySettingsTile extends StatefulWidget {
        toggleValue = value,
        onToggleChanged = onChanged;
 
+  const StarrySettingsTile.checkbox({
+    required this.title,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+    super.key,
+    this.titleMaxLines,
+    this.titleOverflow,
+    this.subtitle,
+    this.subtitleMaxLines,
+    this.subtitleOverflow,
+    this.leading,
+    this.enabled = true,
+    this.selected = false,
+    this.destructive = false,
+    this.dense = false,
+    this.showDivider = false,
+    this.contentPadding,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.semanticsLabel,
+    this.minHeight,
+  }) : _checkbox = true,
+       trailing = null,
+       trailingText = null,
+       titleWeight = null,
+       onTap = null,
+       onLongPress = null,
+       showChevron = false,
+       toggleValue = value,
+       onToggleChanged = onChanged;
+  final bool _checkbox;
   final String title;
   final int? titleMaxLines;
   final TextOverflow? titleOverflow;
@@ -199,16 +237,16 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
-    const disabledAlpha = 0.45;
-    final baseForeground =
-        widget.foregroundColor ??
-        (widget.destructive ? s.error : s.textTertiary);
-    final effectiveForeground = widget.enabled
-        ? baseForeground
-        : baseForeground.withValues(alpha: disabledAlpha);
-    final secondaryForeground = widget.enabled
-        ? s.textTertiary
-        : s.textTertiary.withValues(alpha: disabledAlpha);
+    final form = StarryFormScope.of(context);
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : t.motion.durationShort;
+    final enabled = widget.isToggle ? _canToggle : widget.enabled;
+    final effectiveForeground = !enabled
+        ? s.textDisabled
+        : widget.foregroundColor ??
+              (widget.destructive ? s.errorStrong : s.textPrimary);
+    final secondaryForeground = enabled ? s.textSecondary : s.textDisabled;
     final effectiveBackground =
         widget.backgroundColor ??
         (widget.selected
@@ -216,32 +254,44 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
             : Colors.transparent);
     final effectivePadding =
         widget.contentPadding ??
-        EdgeInsets.symmetric(
-          horizontal: t.spacing.s4,
-          vertical: widget.dense ? t.spacing.s3 : t.spacing.s4,
-        );
-    final restingWeight = widget.titleWeight ?? FontWeight.w500;
+        (form
+            ? EdgeInsets.zero
+            : EdgeInsets.symmetric(
+                horizontal: t.spacing.s4,
+                vertical: widget.isToggle || widget.dense ? 0 : t.spacing.s2,
+              ));
+    final baseStyle = form
+        ? context.starrySettings.itemLabel
+        : t.typography.labelLarge.textStyle;
+    final restingWeight =
+        widget.titleWeight ?? baseStyle.fontWeight ?? FontWeight.w500;
     // Selection always reads one step heavier than rest, whatever the caller
     // chose as its resting weight, so the cue survives a lighter override.
     final selectedWeight = _oneStepHeavier(restingWeight);
-    final titleStyle = t.typography.labelLarge.textStyle.copyWith(
+    final titleStyle = baseStyle.copyWith(
       color: effectiveForeground,
       fontWeight: widget.selected ? selectedWeight : restingWeight,
     );
-    final subtitleStyle = t.typography.bodySmall.textStyle.copyWith(
-      color: secondaryForeground,
-    );
-    final minHeight = widget.minHeight ?? 0;
+    final subtitleStyle =
+        (form
+                ? context.starrySettings.helper
+                : t.typography.bodySmall.textStyle)
+            .copyWith(color: secondaryForeground);
+    final minHeight =
+        widget.minHeight ??
+        (form
+            ? context.starrySettings.rowMinHeight
+            : t.controlMetrics.minTouchTarget);
     final trailingWidget = _buildTrailing(context, t, secondaryForeground);
     final semanticsValue = widget.toggleValue ?? false;
     final radius = BorderRadius.circular(t.radius.lg);
 
     final row = AnimatedScale(
-      scale: _pressed && _canInteract ? t.motion.pressedScale : 1,
-      duration: t.motion.durationShort,
+      scale: !form && _pressed && _canInteract ? t.motion.pressedScale : 1,
+      duration: motion,
       curve: t.motion.easingStandard,
       child: AnimatedContainer(
-        duration: t.motion.durationShort,
+        duration: motion,
         curve: t.motion.easingStandard,
         decoration: BoxDecoration(
           color: effectiveBackground,
@@ -256,7 +306,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                 : widget.onLongPress,
             onHighlightChanged: (value) => setState(() => _pressed = value),
             splashFactory: NoSplash.splashFactory,
-            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            overlayColor: StarryStateLayer.overlayColor(t),
             borderRadius: radius,
             child: Column(
               children: [
@@ -273,7 +323,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                           IconTheme(
                             data: IconThemeData(
                               color: secondaryForeground,
-                              size: t.spacing.s5,
+                              size: t.controlMetrics.iconLg,
                             ),
                             child: widget.leading!,
                           ),
@@ -288,10 +338,16 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                                 widget.title,
                                 maxLines:
                                     widget.titleMaxLines ??
-                                    (widget.subtitle == null ? 1 : 2),
+                                    (form || widget._checkbox
+                                        ? null
+                                        : widget.subtitle == null
+                                        ? 1
+                                        : 2),
                                 overflow:
                                     widget.titleOverflow ??
-                                    TextOverflow.ellipsis,
+                                    (form || widget._checkbox
+                                        ? TextOverflow.visible
+                                        : TextOverflow.ellipsis),
                                 style: titleStyle,
                               ),
                               if ((widget.subtitle ?? '').isNotEmpty) ...[
@@ -300,18 +356,31 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                                   widget.subtitle!,
                                   maxLines:
                                       widget.subtitleMaxLines ??
-                                      (widget.dense ? 1 : 2),
+                                      (widget._checkbox
+                                          ? null
+                                          : widget.dense
+                                          ? 1
+                                          : 2),
                                   overflow:
                                       widget.subtitleOverflow ??
-                                      TextOverflow.ellipsis,
+                                      (widget._checkbox
+                                          ? TextOverflow.visible
+                                          : TextOverflow.ellipsis),
                                   style: subtitleStyle,
                                 ),
                               ],
                             ],
                           ),
                         ),
-                        SizedBox(width: t.spacing.s3),
                         if (trailingWidget != null)
+                          SizedBox(width: t.spacing.s3),
+                        if ((widget.isToggle ||
+                                (widget.showChevron &&
+                                    widget.trailingText == null &&
+                                    widget.trailing == null)) &&
+                            trailingWidget != null)
+                          trailingWidget
+                        else if (trailingWidget != null)
                           Flexible(
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -362,7 +431,9 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
       child: Semantics(
         label: widget.semanticsLabel ?? widget.title,
         enabled: _canToggle,
-        toggled: semanticsValue,
+        hint: widget.subtitle,
+        checked: widget._checkbox ? semanticsValue : null,
+        toggled: widget._checkbox ? null : semanticsValue,
         onTap: _canToggle ? _handleTap : null,
         child: ExcludeSemantics(child: row),
       ),
@@ -375,16 +446,17 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
     Color secondaryForeground,
   ) {
     if (widget.isToggle) {
-      return ExcludeSemantics(
-        child: IgnorePointer(
-          child: StarrySwitch(
-            value: widget.toggleValue ?? false,
-            onChanged: _canToggle ? widget.onToggleChanged : null,
-          ),
-        ),
+      if (widget._checkbox) {
+        return StarryCheckbox.indicator(
+          value: widget.toggleValue!,
+          enabled: _canToggle,
+        );
+      }
+      return StarrySwitch.indicator(
+        value: widget.toggleValue!,
+        enabled: _canToggle,
       );
     }
-
     final children = <Widget>[];
     if (widget.trailing != null) {
       children.add(widget.trailing!);
@@ -415,7 +487,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
       children.add(
         Icon(
           Icons.chevron_right_rounded,
-          size: t.spacing.s5,
+          size: t.controlMetrics.iconLg,
           color: secondaryForeground.withValues(alpha: 0.85),
         ),
       );
