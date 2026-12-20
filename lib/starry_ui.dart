@@ -103,3 +103,4 @@ export 'src/tags/starry_tag.dart';
 
 // Text.
 export 'src/text/starry_code_block.dart';
+export 'src/markdown/starry_markdown.dart';
