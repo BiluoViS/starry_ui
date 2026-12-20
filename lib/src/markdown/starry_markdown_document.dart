@@ -198,11 +198,7 @@ class _ExactFence extends md.BlockSyntax {
     final info = opening[3]!.trim();
     final language = info.isEmpty ? '' : info.split(RegExp(r'\s+')).first;
     final close = RegExp(
-      '^ {0,3}' +
-          RegExp.escape(fence[0]) +
-          '{' +
-          fence.length.toString() +
-          r',}[ \t]*$',
+      '^ {0,3}${RegExp.escape(fence[0])}{${fence.length},}[ \t]*$',
     );
     final body = StringBuffer();
     parser.advance();
@@ -280,7 +276,7 @@ class _DetailsLiteral extends md.BlockSyntax {
           r'^<summary(?:[ >]|$)',
           caseSensitive: false,
         ).hasMatch(visible[1])) {
-      visible[0] = visible[0] + ' ' + visible.removeAt(1);
+      visible[0] = '${visible[0]} ${visible.removeAt(1)}';
     }
     return md.Element.text('literal', visible.join('\n'));
   }

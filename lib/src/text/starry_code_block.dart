@@ -479,8 +479,9 @@ List<InlineSpan> _highlight(
   final spans = <InlineSpan>[];
   var start = 0;
   for (final found in grammar.allMatches(source)) {
-    if (found.start > start)
+    if (found.start > start) {
       spans.add(TextSpan(text: source.substring(start, found.start)));
+    }
     final token = found[0]!;
     final initial = token.codeUnitAt(0);
     final color = switch (initial) {

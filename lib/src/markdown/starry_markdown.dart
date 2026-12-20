@@ -565,10 +565,9 @@ class _StarryMarkdownState extends State<StarryMarkdown> {
 
   Widget _table(md.Element table, TextStyle style) {
     final rows = <md.Element>[];
-    for (final group in table.children?.whereType<md.Element>() ?? const []) {
-      rows.addAll(
-        (group.children ?? const <md.Node>[]).whereType<md.Element>(),
-      );
+    for (final node in table.children ?? const <md.Node>[]) {
+      if (node is! md.Element) continue;
+      rows.addAll((node.children ?? const <md.Node>[]).whereType<md.Element>());
     }
     if (rows.isEmpty) return const SizedBox.shrink();
     final n = rows.first.children?.length ?? 0;
