@@ -198,7 +198,7 @@ class _ExactFence extends md.BlockSyntax {
     final info = opening[3]!.trim();
     final language = info.isEmpty ? '' : info.split(RegExp(r'\s+')).first;
     final close = RegExp(
-      '^ {0,3}${RegExp.escape(fence[0])}{${fence.length},}[ \t]*$',
+      '^ {0,3}${RegExp.escape(fence[0])}{${fence.length},}[ \t]*\$',
     );
     final body = StringBuffer();
     parser.advance();
