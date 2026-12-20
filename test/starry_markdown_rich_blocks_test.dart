@@ -200,11 +200,16 @@ void main() {
       final entries = t.widgetList<PopupMenuItem<StarryMermaidAction>>(
         find.byType(PopupMenuItem<StarryMermaidAction>),
       );
-      expect(entries.map((e) => (e.child! as Text).data), [
-        '复制为代码',
-        '复制为图像',
-        '下载图像',
+      expect(entries.map((e) => e.value), [
+        StarryMermaidAction.copyCode,
+        StarryMermaidAction.copyImage,
+        StarryMermaidAction.downloadImage,
       ]);
+      final code = t.getTopLeft(find.text('复制为代码')).dy;
+      final image = t.getTopLeft(find.text('复制为图像')).dy;
+      final download = t.getTopLeft(find.text('下载图像')).dy;
+      expect(code, lessThan(image));
+      expect(image, lessThan(download));
       await t.tap(find.text('复制为代码'));
       await t.pumpAndSettle();
       expect(calls, [(StarryMermaidAction.copyCode, diagram, null)]);

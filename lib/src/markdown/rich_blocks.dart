@@ -26,59 +26,42 @@ StarryTokens _tokens(BuildContext context) {
 }
 
 enum _Message {
-  formula('公式：', 'Formula: ', '数式：'),
-  flow('流程图：', 'Flowchart: ', 'フローチャート：'),
-  more('更多图表操作', 'More diagram actions', 'その他の操作'),
-  expand('放大图表', 'Expand diagram', '図を拡大'),
-  close('关闭放大图', 'Close expanded diagram', '拡大表示を閉じる'),
-  code('复制为代码', 'Copy as code', 'コードとしてコピー'),
-  copy('复制为图像', 'Copy as image', '画像としてコピー'),
-  download('下载图像', 'Download image', '画像をダウンロード'),
-  failed(
-    '操作未完成，请重试',
-    'Action not completed. Please try again.',
-    '操作を完了できませんでした。もう一度お試しください。',
-  ),
-  truncated('…（源码预览已截断）', '… (Source preview truncated)', '…（ソースのプレビューを省略）'),
+  formula('公式：', 'Formula: '),
+  flow('流程图：', 'Flowchart: '),
+  more('更多图表操作', 'More diagram actions'),
+  expand('放大图表', 'Expand diagram'),
+  close('关闭放大图', 'Close expanded diagram'),
+  code('复制为代码', 'Copy as code'),
+  copy('复制为图像', 'Copy as image'),
+  download('下载图像', 'Download image'),
+  failed('操作未完成，请重试', 'Action not completed. Please try again.'),
+  truncated('…（源码预览已截断）', '… (Source preview truncated)'),
   mathUnsupported(
     '暂不支持此公式，显示源码',
     'This formula is not supported. Showing source.',
-    '未対応の数式のためソースを表示します',
   ),
   mathLength(
     '公式超过 1024 字符，显示源码',
     'Formula exceeds 1024 characters. Showing source.',
-    '数式が1024文字を超えたためソースを表示します',
   ),
   mathComplexity(
     '公式超过本地排版复杂度，显示源码',
     'Formula exceeds layout limits. Showing source.',
-    '数式が複雑なためソースを表示します',
   ),
-  mathDepth(
-    '公式嵌套过深，显示源码',
-    'Formula nesting is too deep. Showing source.',
-    '数式の入れ子が深すぎるためソースを表示します',
-  ),
+  mathDepth('公式嵌套过深，显示源码', 'Formula nesting is too deep. Showing source.'),
   flowUnsupported(
     '本地暂不支持此 Mermaid 语法，显示源码',
     'This Mermaid syntax is not supported. Showing source.',
-    '未対応のMermaid構文のためソースを表示します',
   ),
   flowLimit(
     '图表超过限制（最多 4096 字符、24 个节点、32 条连线），显示源码',
     'Diagram exceeds the limits (4096 characters, 24 nodes, 32 edges). Showing source.',
-    '図の上限（4096文字、24ノード、32接続）を超えたためソースを表示します',
   );
 
-  const _Message(this.zh, this.en, this.ja);
-  final String zh, en, ja;
+  const _Message(this.zh, this.en);
+  final String zh, en;
   String at(BuildContext context) =>
-      switch (Localizations.maybeLocaleOf(context)?.languageCode) {
-        'zh' => zh,
-        'ja' => ja,
-        _ => en,
-      };
+      Localizations.maybeLocaleOf(context)?.languageCode == 'zh' ? zh : en;
 }
 
 class _Unsupported implements Exception {
@@ -136,24 +119,31 @@ TextPainter _text(
 /// owner supplies the content *inside* the block delimiters. Inline dollar
 /// signs are deliberately not handled here. Unknown input stays selectable.
 class StarryFormulaBlock extends StatelessWidget {
-  const StarryFormulaBlock({super.key, required this.source});
+  const StarryFormulaBlock({super.key, required this.source, this.foreground});
+  final Color? foreground;
   final String source;
   @override
   Widget build(BuildContext context) {
     final t = _tokens(context);
     try {
       final style = t.typography.bodyLarge.textStyle.copyWith(
-        color: t.semantic.textPrimary,
+        color: foreground ?? t.semantic.textPrimary,
         height: 1,
       );
-      final size = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 16);
+      final size = MediaQuery.textScalerOf(
+        context,
+      ).scale((style.fontSize ?? 16) * 1.12);
       final box = _MathReader(source, style).parse(size);
       return Semantics(
         image: true,
         label: '${_Message.formula.at(context)}$source',
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: t.spacing.s3),
-          child: Center(
+          padding: EdgeInsets.symmetric(
+            horizontal: t.spacing.s3,
+            vertical: t.spacing.s3,
+          ),
+          child: Align(
+            widthFactor: 1,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: CustomPaint(
@@ -638,13 +628,13 @@ class _FlowScene {
       ranks[graph.levels[n.id]!].add(n);
     }
     final sizes = <String, Size>{};
-    const pad = 18.0, vgap = 26.0;
+    const pad = 6.0, vgap = 26.0;
     for (final n in graph.nodes.values) {
       final p = _text(n.label, style, width: 144);
       final decision = n.shape == _Shape.decision;
       sizes[n.id] = Size(
-        math.max(64, (p.width + 24) * (decision ? 1.7 : 1)),
-        math.max(36, (p.height + 16) * (decision ? 1.7 : 1)),
+        math.max(76, (p.width + 34) * (decision ? 1.7 : 1)),
+        math.max(46, (p.height + 28) * (decision ? 1.7 : 1)),
       );
       p.dispose();
     }
@@ -657,7 +647,7 @@ class _FlowScene {
         rank.fold(0.0, (s, n) => s + sizes[n.id]!.height) +
             (rank.length - 1) * vgap,
     ];
-    final gaps = List.filled(ranks.length, 38.0);
+    final gaps = List.filled(ranks.length, 30.0);
     for (final edge in graph.edges.where((e) => e.label.isNotEmpty)) {
       final p = _text(edge.label, edgeStyle, width: 110);
       final from = graph.levels[edge.from]!;
@@ -753,12 +743,18 @@ class _FlowScene {
       } else {
         final rr = RRect.fromRectAndRadius(
           r,
-          Radius.circular(n.shape == _Shape.round ? r.height / 2 : t.radius.sm),
+          Radius.circular(n.shape == _Shape.round ? r.height / 2 : t.radius.lg),
         );
         c.drawRRect(rr, fill);
         c.drawRRect(rr, outline);
       }
-      final p = _text(n.label, style, width: 144);
+      // The flow layout keeps its original label envelope; a slightly smaller
+      // visible label leaves comfortable space in compact nodes.
+      final p = _text(
+        n.label,
+        style.copyWith(fontSize: (style.fontSize ?? 14) * .84),
+        width: 144,
+      );
       p.paint(c, r.center - Offset(p.width / 2, p.height / 2));
       p.dispose();
     }
@@ -923,95 +919,139 @@ class _MermaidState extends State<StarryMermaidBlock> {
               ).scale(font.fontSize ?? 14),
             ),
           );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.semantic.surface,
-        border: Border.all(color: t.semantic.border),
-        borderRadius: BorderRadius.circular(t.radius.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              children: [
-                PopupMenuButton<StarryMermaidAction>(
-                  tooltip: _Message.more.at(context),
-                  enabled: widget.onAction != null && !_busy,
-                  icon: Icon(Icons.more_horiz, size: t.controlMetrics.iconMd),
-                  onSelected: (action) => _act(action, scene),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: StarryMermaidAction.copyCode,
-                      child: Text(_Message.code.at(context)),
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final available = bounds.hasBoundedWidth ? bounds.maxWidth : 720.0;
+        final natural = scene == null
+            ? available
+            : math.min(512.0, scene.size.width * 1.72);
+        final width = math.min(available, natural);
+        final frame = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  PopupMenuButton<StarryMermaidAction>(
+                    tooltip: _Message.more.at(context),
+                    position: PopupMenuPosition.under,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(t.radius.lg),
                     ),
-                    PopupMenuItem(
-                      value: StarryMermaidAction.copyImage,
-                      enabled: scene != null,
-                      child: Text(_Message.copy.at(context)),
+                    constraints: const BoxConstraints(
+                      minWidth: 160,
+                      maxWidth: 220,
                     ),
-                    PopupMenuItem(
-                      value: StarryMermaidAction.downloadImage,
-                      enabled: scene != null,
-                      child: Text(_Message.download.at(context)),
+                    enabled: widget.onAction != null && !_busy,
+                    icon: Icon(Icons.more_horiz, size: t.controlMetrics.iconMd),
+                    onSelected: (action) => _act(action, scene),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: StarryMermaidAction.copyCode,
+                        height: 34,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.content_copy_rounded, size: 15),
+                            SizedBox(width: t.spacing.s2),
+                            Flexible(child: Text(_Message.code.at(context))),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: StarryMermaidAction.copyImage,
+                        enabled: scene != null,
+                        height: 34,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.content_copy_rounded, size: 15),
+                            SizedBox(width: t.spacing.s2),
+                            Flexible(child: Text(_Message.copy.at(context))),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: StarryMermaidAction.downloadImage,
+                        enabled: scene != null,
+                        height: 34,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.download_outlined, size: 15),
+                            SizedBox(width: t.spacing.s2),
+                            Flexible(
+                              child: Text(_Message.download.at(context)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    tooltip: _Message.expand.at(context),
+                    icon: Icon(
+                      Icons.open_in_full,
+                      size: t.controlMetrics.iconSm,
                     ),
-                  ],
-                ),
-                IconButton(
-                  tooltip: _Message.expand.at(context),
-                  icon: Icon(Icons.open_in_full, size: t.controlMetrics.iconSm),
-                  onPressed: scene == null ? null : () => _expand(scene),
-                ),
-              ],
-            ),
-          ),
-          if (scene == null)
-            _Source(widget.source, _reason)
-          else
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                t.spacing.s2,
-                0,
-                t.spacing.s2,
-                t.spacing.s3,
+                    onPressed: scene == null ? null : () => _expand(scene),
+                  ),
+                ],
               ),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final available = box.hasBoundedWidth
-                      ? box.maxWidth
-                      : scene.size.width;
-                  final scale = math.min(
-                    1.0,
-                    math.min(
-                      available / scene.size.width,
-                      300 / scene.size.height,
-                    ),
-                  );
-                  return SizedBox(
-                    height: scene.size.height * scale,
-                    child: FittedBox(fit: BoxFit.contain, child: _image(scene)),
-                  );
-                },
-              ),
             ),
-          if (_error != null)
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: EdgeInsets.all(t.spacing.s2),
-                child: Text(
-                  _error!.at(context),
-                  style: t.typography.bodySmall.textStyle.copyWith(
-                    color: t.semantic.error,
+            if (scene == null)
+              _Source(widget.source, _reason)
+            else
+              SizedBox(
+                height: math.max(150.0, math.min(172.0, width * .36)),
+                child: Padding(
+                  padding: EdgeInsets.zero,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox.fromSize(
+                        size: scene.size * 1.60,
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: _image(scene),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+            if (_error != null)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: EdgeInsets.all(t.spacing.s2),
+                  child: Text(
+                    _error!.at(context),
+                    style: t.typography.bodySmall.textStyle.copyWith(
+                      color: t.semantic.error,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+        return SizedBox(
+          width: width,
+          child: scene == null
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.semantic.surface,
+                    border: Border.all(color: t.semantic.border),
+                    borderRadius: BorderRadius.circular(t.radius.md),
+                  ),
+                  child: frame,
+                )
+              : frame,
+        );
+      },
     );
   }
 }

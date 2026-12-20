@@ -1,4 +1,5 @@
 import 'package:emoji_regex/emoji_regex.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
@@ -71,6 +72,7 @@ InlineSpan buildStarryEmojiAwareSpan(
   required TextStyle baseStyle,
   required String textFontFamily,
   required String emojiFontFamily,
+  GestureRecognizer? recognizer,
 }) {
   final reg = emojiRegex();
   final spans = <InlineSpan>[];
@@ -78,6 +80,7 @@ InlineSpan buildStarryEmojiAwareSpan(
 
   TextSpan textRun(String value) => TextSpan(
     text: value,
+    recognizer: recognizer,
     style: baseStyle.copyWith(
       fontFamily: textFontFamily,
       fontFamilyFallback:
@@ -92,6 +95,7 @@ InlineSpan buildStarryEmojiAwareSpan(
     spans.add(
       TextSpan(
         text: match.group(0),
+        recognizer: recognizer,
         style: baseStyle.copyWith(
           fontFamily: emojiFontFamily,
           fontFamilyFallback: const <String>[],

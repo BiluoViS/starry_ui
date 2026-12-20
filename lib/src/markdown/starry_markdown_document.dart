@@ -198,8 +198,11 @@ class _ExactFence extends md.BlockSyntax {
     final info = opening[3]!.trim();
     final language = info.isEmpty ? '' : info.split(RegExp(r'\s+')).first;
     final close = RegExp(
-      '^ {0,3}${RegExp.escape(fence[0])}{${fence.length}'
-      r',}[ \t]*$',
+      '^ {0,3}' +
+          RegExp.escape(fence[0]) +
+          '{' +
+          fence.length.toString() +
+          r',}[ \t]*$',
     );
     final body = StringBuffer();
     parser.advance();
@@ -236,7 +239,10 @@ class _FootnoteLiteral extends md.BlockSyntax {
   final pattern = RegExp(r'^ {0,3}\[\^[^\]\n]+\]:');
   @override
   md.Node parse(md.BlockParser parser) {
-    final lines = [parser.current.content];
+    final first = parser.current.content;
+    final markerEnd = pattern.firstMatch(first)!.end;
+    final label = first.substring(0, markerEnd);
+    final lines = [first.substring(markerEnd)];
     parser.advance();
     while (!parser.isDone &&
         (parser.current.content.startsWith('    ') ||
@@ -244,7 +250,10 @@ class _FootnoteLiteral extends md.BlockSyntax {
       lines.add(parser.current.content);
       parser.advance();
     }
-    return md.Element.text('literal', lines.join('\n'));
+    return md.Element('p', [
+      md.Text(label),
+      md.UnparsedContent(lines.join('\n')),
+    ]);
   }
 }
 
@@ -261,7 +270,19 @@ class _DetailsLiteral extends md.BlockSyntax {
       parser.advance();
       if (_closing.hasMatch(line)) break;
     }
-    return md.Element.text('literal', lines.join('\n'));
+    final visible = lines.where((line) => line.trim().isNotEmpty).toList();
+    if (visible.length > 1 &&
+        RegExp(
+          r'^<details(?:[ >]|$)',
+          caseSensitive: false,
+        ).hasMatch(visible[0]) &&
+        RegExp(
+          r'^<summary(?:[ >]|$)',
+          caseSensitive: false,
+        ).hasMatch(visible[1])) {
+      visible[0] = visible[0] + ' ' + visible.removeAt(1);
+    }
+    return md.Element.text('literal', visible.join('\n'));
   }
 }
 
