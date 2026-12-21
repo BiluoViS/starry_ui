@@ -33,8 +33,10 @@ class StarryInputShell extends StatelessWidget {
     this.borderColor,
     this.borderRadius,
     this.pill = false,
+    this.horizontalPadding,
     this.trailingPadding,
     this.soft = false,
+    this.elevated = true,
     this.form = false,
     this.controlHeight,
     this.onTap,
@@ -53,6 +55,8 @@ class StarryInputShell extends StatelessWidget {
   /// color/width tokens — no manufactured alpha — so it stays fully
   /// token-driven. Defaults to false, leaving the standard shell unchanged.
   final bool soft;
+
+  final bool elevated;
 
   /// Draw the form border over the field so all of its height stays clickable.
   final bool form;
@@ -73,6 +77,8 @@ class StarryInputShell extends StatelessWidget {
   /// Flutter clamping a large [borderRadius] down to half the height. Takes
   /// precedence over [borderRadius].
   final bool pill;
+
+  final double? horizontalPadding;
 
   /// Overrides the trailing (end-side) horizontal padding. When null both sides
   /// use [endPadding]. Set to [concentricGap] when a real-width trailing
@@ -153,7 +159,7 @@ class StarryInputShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
-    final inset = form ? t.spacing.s4 : endPadding(t);
+    final inset = horizontalPadding ?? (form ? t.spacing.s4 : endPadding(t));
     final double end = trailingPadding ?? inset;
     // Soft variant: a constant thinner border (no layout shift within the
     // widget) whose color is neutral at rest and brand on focus, over a light
@@ -178,7 +184,7 @@ class StarryInputShell extends StatelessWidget {
     final shell = StarryAnimatedControlShell(
       shellBorderSide: shellSide,
       backgroundColor: fill,
-      shellBoxShadow: form
+      shellBoxShadow: form || !elevated
           ? const []
           : focused
           ? t.elevation.level2

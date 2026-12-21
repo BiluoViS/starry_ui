@@ -54,8 +54,10 @@ class StarrySearchInput extends StatefulWidget {
     this.autofocus = false,
     this.enabled = true,
     this.showClearButton = true,
+    this.preferIconWhenNarrow = false,
     this.debounceMs = _kDefaultSearchDebounceMs,
     this.soft = false,
+    this.elevated = true,
     this.size = StarrySearchInputSize.standard,
   });
 
@@ -81,6 +83,11 @@ class StarrySearchInput extends StatefulWidget {
   final bool autofocus;
   final bool enabled;
   final bool showClearButton;
+
+  /// Keeps the search icon when there is too little room for the visual hint.
+  /// The hint can stay visible at widths that already hide the submit button.
+  final bool preferIconWhenNarrow;
+
   final int debounceMs;
 
   /// Quiet ("soft") visual variant, forwarded to [StarryInputShell.soft]. When
@@ -88,6 +95,9 @@ class StarrySearchInput extends StatefulWidget {
   /// whole control reads at lower contrast. Defaults to false, leaving the
   /// standard appearance unchanged.
   final bool soft;
+
+  /// Whether the search shell casts a shadow at rest and on focus.
+  final bool elevated;
 
   /// Tokenized visual size. Defaults to the existing 48px control height.
   final StarrySearchInputSize size;
@@ -200,10 +210,31 @@ class _StarrySearchInputState extends State<StarrySearchInput>
                     constraints.maxWidth >= searchButtonRequiredWidth);
             final leadingIconRequiredWidth =
                 baseChromeWidth + t.controlMetrics.minTouchTarget;
-            final showLeadingIcon =
-                !constraints.hasBoundedWidth ||
-                constraints.maxWidth >= leadingIconRequiredWidth;
-            final clearIsLast = canClear && !showSearchButton;
+            final iconOnlyHint =
+                widget.preferIconWhenNarrow &&
+                constraints.maxWidth <
+                    leadingIconRequiredWidth +
+                        2 * t.controlMetrics.focusBorderWidth;
+            final widthInsideBorder =
+                constraints.maxWidth - 2 * t.controlMetrics.focusBorderWidth;
+            final inset = iconOnlyHint
+                ? ((widthInsideBorder - t.controlMetrics.iconMd) / 2).clamp(
+                    0.0,
+                    StarryInputShell.endPadding(t),
+                  )
+                : StarryInputShell.endPadding(t);
+            final contentWidth = widthInsideBorder - 2 * inset;
+            final showClear =
+                canClear &&
+                (!iconOnlyHint ||
+                    contentWidth >=
+                        t.controlMetrics.minTouchTarget +
+                            t.controlMetrics.iconMd);
+            final showLeadingIcon = iconOnlyHint
+                ? value.text.isEmpty
+                : !constraints.hasBoundedWidth ||
+                      constraints.maxWidth >= leadingIconRequiredWidth;
+            final clearIsLast = showClear && !showSearchButton;
             final nudge =
                 StarryInputShell.endCapNudge(t, controlHeight: controlHeight) *
                 (direction == TextDirection.rtl ? -1 : 1);
@@ -213,7 +244,9 @@ class _StarrySearchInputState extends State<StarrySearchInput>
               onTap: requestKeyboard,
               pill: true,
               soft: widget.soft,
+              elevated: widget.elevated,
               controlHeight: controlHeight,
+              horizontalPadding: inset,
               // With a real-width trailing button, collapse the end padding to the
               // concentric gap so the button nests inside the pill by real layout
               // (AGENTS.md §1.5.2) — no translate, no overflow.
@@ -225,15 +258,19 @@ class _StarrySearchInputState extends State<StarrySearchInput>
                   if (showLeadingIcon) ...<Widget>[
                     Icon(
                       Icons.search,
-                      size: t.controlMetrics.iconMd,
+                      size: iconOnlyHint
+                          ? contentWidth.clamp(0.0, t.controlMetrics.iconMd)
+                          : t.controlMetrics.iconMd,
                       color: s.textTertiary,
                     ),
-                    SizedBox(width: t.spacing.s3),
+                    if (!iconOnlyHint) SizedBox(width: t.spacing.s3),
                   ],
                   Expanded(
                     child: Semantics(
                       textField: true,
-                      label: widget.semanticLabel,
+                      label:
+                          widget.semanticLabel ??
+                          (iconOnlyHint ? widget.hint : null),
                       child: TextField(
                         controller: controller,
                         focusNode: focusNode,
@@ -248,7 +285,7 @@ class _StarrySearchInputState extends State<StarrySearchInput>
                         decoration: InputDecoration(
                           isCollapsed: true,
                           border: InputBorder.none,
-                          hintText: widget.hint,
+                          hintText: iconOnlyHint ? null : widget.hint,
                           hintStyle: t.typography.bodyMedium.textStyle.copyWith(
                             color: s.textSecondary,
                           ),
@@ -259,7 +296,7 @@ class _StarrySearchInputState extends State<StarrySearchInput>
                       ),
                     ),
                   ),
-                  if (canClear)
+                  if (showClear)
                     StarryFieldClearButton(
                       onPressed: _handleClear,
                       tooltip: MaterialLocalizations.of(

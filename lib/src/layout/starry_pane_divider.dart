@@ -12,6 +12,8 @@ class StarryPaneDivider extends StatefulWidget {
     required this.label,
     required this.onResize,
     required this.onEnd,
+    this.onDragStart,
+    this.onDragResize,
     this.style = StarryPaneDividerStyle.handle,
     super.key,
   });
@@ -28,6 +30,14 @@ class StarryPaneDivider extends StatefulWidget {
   /// Invoked after a drag or a keyboard step.
   final VoidCallback onEnd;
 
+  /// Invoked once the horizontal drag is recognized.
+  final VoidCallback? onDragStart;
+
+  /// Total displacement from the recognized drag's global start, in logical
+  /// pixels. When supplied, pointer updates use this instead of [onResize].
+  /// Keyboard steps still use [onResize].
+  final ValueChanged<double>? onDragResize;
+
   final StarryPaneDividerStyle style;
 
   @override
@@ -38,6 +48,7 @@ class _StarryPaneDividerState extends State<StarryPaneDivider> {
   bool _hovered = false;
   bool _focused = false;
   bool _dragging = false;
+  double? _dragStartX;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +77,7 @@ class _StarryPaneDividerState extends State<StarryPaneDivider> {
                   ? 1
                   : 0;
               if (direction != 0) {
+                if (_dragging) return KeyEventResult.handled;
                 widget.onResize(tokens.spacing.s4 * direction);
                 widget.onEnd();
                 return KeyEventResult.handled;
@@ -77,12 +89,23 @@ class _StarryPaneDividerState extends State<StarryPaneDivider> {
             builder: (context) => GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => Focus.of(context).requestFocus(),
-              onHorizontalDragStart: (_) {
+              onHorizontalDragStart: (details) {
                 Focus.of(context).requestFocus();
+                // Use the recognized start (after gesture slop) so grabbing an
+                // off-center point on a moving divider never snaps the edge.
+                _dragStartX = details.globalPosition.dx;
                 setState(() => _dragging = true);
+                widget.onDragStart?.call();
               },
-              onHorizontalDragUpdate: (details) =>
-                  widget.onResize(details.delta.dx),
+              onHorizontalDragUpdate: (details) {
+                final absoluteResize = widget.onDragResize;
+                final start = _dragStartX;
+                if (absoluteResize != null && start != null) {
+                  absoluteResize(details.globalPosition.dx - start);
+                } else {
+                  widget.onResize(details.delta.dx);
+                }
+              },
               onHorizontalDragEnd: (_) => _finishDrag(),
               onHorizontalDragCancel: _finishDrag,
               child: widget.style == StarryPaneDividerStyle.fullHeight
@@ -124,6 +147,7 @@ class _StarryPaneDividerState extends State<StarryPaneDivider> {
 
   void _finishDrag() {
     if (!_dragging) return;
+    _dragStartX = null;
     setState(() => _dragging = false);
     widget.onEnd();
   }
