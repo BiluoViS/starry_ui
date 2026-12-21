@@ -48,6 +48,7 @@ export 'src/components/starry_data_table.dart';
 // Feedback.
 export 'src/feedback/starry_dialog.dart';
 export 'src/feedback/starry_inline_notice.dart';
+export 'src/feedback/starry_file_drop_overlay.dart';
 export 'src/feedback/starry_input_dialog.dart';
 export 'src/feedback/starry_message_list.dart';
 export 'src/feedback/starry_empty_state.dart';

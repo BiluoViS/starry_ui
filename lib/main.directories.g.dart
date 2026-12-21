@@ -50,6 +50,8 @@ import 'package:starry_ui/src/feedback/starry_empty_state.usecase.dart'
     as _starry_ui_src_feedback_starry_empty_state_usecase;
 import 'package:starry_ui/src/feedback/starry_error_widget.usecase.dart'
     as _starry_ui_src_feedback_starry_error_widget_usecase;
+import 'package:starry_ui/src/feedback/starry_file_drop_overlay.usecase.dart'
+    as _starry_ui_src_feedback_starry_file_drop_overlay_usecase;
 import 'package:starry_ui/src/feedback/starry_inline_notice.usecase.dart'
     as _starry_ui_src_feedback_starry_inline_notice_usecase;
 import 'package:starry_ui/src/feedback/starry_input_dialog.usecase.dart'
@@ -726,6 +728,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With Details',
             builder: _starry_ui_src_feedback_starry_error_widget_usecase
                 .withDetailsStarryErrorWidget,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryFileDropOverlay',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_feedback_starry_file_drop_overlay_usecase
+                .dropOverlayVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_feedback_starry_file_drop_overlay_usecase
+                .dropOverlayPlayground,
           ),
         ],
       ),
