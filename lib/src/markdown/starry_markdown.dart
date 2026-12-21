@@ -809,7 +809,9 @@ class _StarryMarkdownState extends State<StarryMarkdown> {
             selectionRegistrar: map == null || registrar == null
                 ? registrar
                 : _InlineCodeSelectionRegistrar(registrar, map),
-            selectionColor: _t.semantic.brand.withValues(alpha: .25),
+            selectionColor:
+                DefaultSelectionStyle.of(context).selectionColor ??
+                DefaultSelectionStyle.defaultColor,
           );
           if (ranges.isEmpty && anchors.isEmpty) return rich;
           return _MarkdownInlineDecorations(

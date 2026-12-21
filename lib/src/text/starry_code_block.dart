@@ -190,7 +190,9 @@ class _StarryCodeBlockState extends State<StarryCodeBlock> {
           textScaler: textScaler,
           softWrap: _wrap,
           selectionRegistrar: SelectionContainer.maybeOf(context),
-          selectionColor: t.semantic.brand.withValues(alpha: .25),
+          selectionColor:
+              DefaultSelectionStyle.of(context).selectionColor ??
+              DefaultSelectionStyle.defaultColor,
         );
         return signs.isEmpty ? rich : _DiffSignLayer(signs: signs, child: rich);
       },
