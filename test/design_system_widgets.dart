@@ -25,6 +25,7 @@ const publicWidgets = <Type>[
   StarryEmptyState,
   StarryErrorWidget,
   StarryInlineNotice,
+  StarryToastContent,
   StarryInputDialog,
   StarryLoadingIndicator,
   StarryFullScreenLoadingIndicator,

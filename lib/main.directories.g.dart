@@ -64,6 +64,8 @@ import 'package:starry_ui/src/feedback/starry_skeleton_or_content.usecase.dart'
     as _starry_ui_src_feedback_starry_skeleton_or_content_usecase;
 import 'package:starry_ui/src/feedback/starry_sliver_skeleton_or_content.usecase.dart'
     as _starry_ui_src_feedback_starry_sliver_skeleton_or_content_usecase;
+import 'package:starry_ui/src/feedback/starry_toast_content.usecase.dart'
+    as _starry_ui_src_feedback_starry_toast_content_usecase;
 import 'package:starry_ui/src/foundations/foundations.usecase.dart'
     as _starry_ui_src_foundations_foundations_usecase;
 import 'package:starry_ui/src/foundations/starry_count_formatter.usecase.dart'
@@ -841,6 +843,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             builder:
                 _starry_ui_src_feedback_starry_sliver_skeleton_or_content_usecase
                     .skeletonStarrySliverSkeletonOrContent,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryToastContent',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_feedback_starry_toast_content_usecase
+                .toastVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_feedback_starry_toast_content_usecase
+                .toastPlayground,
           ),
         ],
       ),

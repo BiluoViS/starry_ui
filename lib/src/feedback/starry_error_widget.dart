@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../buttons/starry_button.dart';
+import 'starry_feedback_action.dart';
 import 'starry_inline_notice.dart';
 import '../foundations/ui_strings.dart';
 import '../buttons/starry_text_button.dart';
@@ -26,10 +27,13 @@ class StarryErrorWidget extends StatelessWidget {
     this.title,
     this.message,
     this.details,
+    this.action,
+    this.announce = false,
     this.onRetry,
     this.retryLabel,
     this.showDetails = false,
-  }) : _compact = false;
+  }) : assert(action == null || onRetry == null),
+       _compact = false;
 
   /// Inline feedback that takes only the space it needs in the parent list.
   const StarryErrorWidget.compact({
@@ -37,13 +41,22 @@ class StarryErrorWidget extends StatelessWidget {
     super.key,
     this.icon,
     this.message,
+    this.action,
+    this.announce = false,
     this.onRetry,
     this.retryLabel,
-  }) : _compact = true,
+  }) : assert(action == null || onRetry == null),
+       _compact = true,
        details = null,
        showDetails = false;
 
   final bool _compact;
+
+  /// Primary action; supply either this or the legacy retry callback.
+  final StarryFeedbackAction? action;
+
+  /// Announces newly presented feedback without moving keyboard focus.
+  final bool announce;
 
   /// Leading error icon. When null a default [Icons.error_outline] is shown,
   /// tinted with the semantic error color.
@@ -88,26 +101,34 @@ class StarryErrorWidget extends StatelessWidget {
               )
             else
               Icon(Icons.error_outline, size: t.spacing.s16, color: s.error),
-            if (title != null) ...<Widget>[
-              SizedBox(height: t.spacing.s4),
-              Text(
-                title!,
-                style: t.typography.titleMedium.textStyle.copyWith(
-                  color: s.textPrimary,
-                ),
-                textAlign: TextAlign.center,
+            Semantics(
+              liveRegion: announce,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (title != null) ...<Widget>[
+                    SizedBox(height: t.spacing.s4),
+                    Text(
+                      title!,
+                      style: t.typography.titleMedium.textStyle.copyWith(
+                        color: s.textPrimary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  if (message != null) ...<Widget>[
+                    SizedBox(height: t.spacing.s2),
+                    Text(
+                      message!,
+                      style: t.typography.bodySmall.textStyle.copyWith(
+                        color: s.textTertiary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ],
               ),
-            ],
-            if (message != null) ...<Widget>[
-              SizedBox(height: t.spacing.s2),
-              Text(
-                message!,
-                style: t.typography.bodySmall.textStyle.copyWith(
-                  color: s.textTertiary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+            ),
             if (showDetails && details != null) ...<Widget>[
               SizedBox(height: t.spacing.s2),
               DecoratedBox(
@@ -127,7 +148,10 @@ class StarryErrorWidget extends StatelessWidget {
                 ),
               ),
             ],
-            if (onRetry != null) ...<Widget>[
+            if (action case final primary?) ...<Widget>[
+              SizedBox(height: t.spacing.s6),
+              primary.buildButton(),
+            ] else if (onRetry != null) ...<Widget>[
               SizedBox(height: t.spacing.s6),
               StarryButton(
                 label: retry,
@@ -145,12 +169,15 @@ class StarryErrorWidget extends StatelessWidget {
   Widget _buildCompact(String retryLabel) {
     return StarryInlineNotice(
       tone: StarryNoticeTone.error,
+      announce: announce,
       title: title,
       message: message,
       icon: icon,
-      action: onRetry == null
-          ? null
-          : StarryTextButton(label: retryLabel, onPressed: onRetry),
+      action:
+          action?.buildButton() ??
+          (onRetry == null
+              ? null
+              : StarryTextButton(label: retryLabel, onPressed: onRetry)),
     );
   }
 }
