@@ -252,14 +252,15 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
         (widget.selected
             ? s.brand.withValues(alpha: t.opacity.accentSurface)
             : Colors.transparent);
+    final hasSubtitle = (widget.subtitle ?? '').isNotEmpty;
     final effectivePadding =
         widget.contentPadding ??
-        (form
-            ? EdgeInsets.zero
-            : EdgeInsets.symmetric(
-                horizontal: t.spacing.s4,
-                vertical: widget.isToggle || widget.dense ? 0 : t.spacing.s2,
-              ));
+        EdgeInsets.symmetric(
+          horizontal: form ? 0 : t.spacing.s4,
+          vertical: hasSubtitle || (!form && !widget.isToggle && !widget.dense)
+              ? t.spacing.s2
+              : 0,
+        );
     final baseStyle = form
         ? context.starrySettings.itemLabel
         : t.typography.labelLarge.textStyle;
@@ -315,9 +316,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                   child: Padding(
                     padding: effectivePadding,
                     child: Row(
-                      crossAxisAlignment: widget.subtitle == null
-                          ? CrossAxisAlignment.center
-                          : CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         if (widget.leading != null) ...[
                           IconTheme(
@@ -340,9 +339,9 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                                     widget.titleMaxLines ??
                                     (form || widget._checkbox
                                         ? null
-                                        : widget.subtitle == null
-                                        ? 1
-                                        : 2),
+                                        : hasSubtitle
+                                        ? 2
+                                        : 1),
                                 overflow:
                                     widget.titleOverflow ??
                                     (form || widget._checkbox
@@ -350,7 +349,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
                                         : TextOverflow.ellipsis),
                                 style: titleStyle,
                               ),
-                              if ((widget.subtitle ?? '').isNotEmpty) ...[
+                              if (hasSubtitle) ...[
                                 SizedBox(height: t.spacing.s1 / 2),
                                 Text(
                                   widget.subtitle!,
@@ -459,7 +458,7 @@ class _StarrySettingsTileState extends State<StarrySettingsTile> {
     }
     final children = <Widget>[];
     if (widget.trailing != null) {
-      children.add(widget.trailing!);
+      children.add(Flexible(child: widget.trailing!));
     } else if ((widget.trailingText ?? '').isNotEmpty) {
       // The value shares the bounded trailing strip; let it wrap/ellipsize
       // instead of measuring an unbounded single line that overflows the row.

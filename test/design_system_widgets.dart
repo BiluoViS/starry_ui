@@ -28,6 +28,7 @@ const publicWidgets = <Type>[
   StarryInputDialog,
   StarryLoadingIndicator,
   StarryFullScreenLoadingIndicator,
+  StarryMessageActionBar,
   StarryMessageList,
   StarrySkeletonOrContent,
   StarrySliverSkeletonOrContent,

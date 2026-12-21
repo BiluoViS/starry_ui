@@ -16,6 +16,7 @@ class StarryGroupCard extends StatelessWidget {
     this.padding,
     this.borderRadius,
     this.showDividers = true,
+    this.fullWidthDividers = false,
     this.dividerColor,
     this.frosted = false,
     this.blurSigma,
@@ -35,6 +36,9 @@ class StarryGroupCard extends StatelessWidget {
   final double? borderRadius;
 
   final bool showDividers;
+
+  /// Extend separators to the content edges instead of the settings text inset.
+  final bool fullWidthDividers;
   final Color? dividerColor;
 
   /// When true, renders a blurred frosted-glass fill instead of an opaque one.
@@ -64,18 +68,13 @@ class StarryGroupCard extends StatelessWidget {
         (StarryFormScope.of(context) ? tokens.radius.xl : tokens.radius.lg);
     final effectivePadding =
         padding ?? EdgeInsets.symmetric(vertical: tokens.spacing.s2);
-    final effectiveDividerColor = dividerColor ?? s.border;
     final effectiveBackground = backgroundColor ?? s.surface;
     final effectiveTint =
         tintColor ?? s.surface.withValues(alpha: tokens.opacity.accentSurface);
     final effectiveShadow =
         boxShadow ?? (elevated ? tokens.elevation.level2 : null);
 
-    final body = _buildBody(
-      effectivePadding,
-      effectiveDividerColor,
-      tokens.controlMetrics.borderThin,
-    );
+    final body = _buildBody(effectivePadding);
 
     final Widget card = frosted
         ? StarryGlassPanel(
@@ -105,16 +104,17 @@ class StarryGroupCard extends StatelessWidget {
     return Container(margin: margin, child: card);
   }
 
-  Widget _buildBody(
-    EdgeInsetsGeometry effectivePadding,
-    Color dividerColor,
-    double thickness,
-  ) {
+  Widget _buildBody(EdgeInsetsGeometry effectivePadding) {
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       items.add(children[i]);
       if (showDividers && i != children.length - 1) {
-        items.add(Container(height: thickness, color: dividerColor));
+        items.add(
+          StarryGroupDivider._betweenRows(
+            padding: fullWidthDividers ? EdgeInsets.zero : null,
+            color: dividerColor,
+          ),
+        );
       }
     }
     return Padding(
@@ -126,7 +126,13 @@ class StarryGroupCard extends StatelessWidget {
 
 /// A padded [Divider] intended to separate rows inside a [StarryGroupCard].
 class StarryGroupDivider extends StatelessWidget {
-  const StarryGroupDivider({super.key, this.padding, this.color});
+  const StarryGroupDivider({super.key, this.padding, this.color})
+    : _between = false;
+
+  const StarryGroupDivider._betweenRows({this.padding, this.color})
+    : _between = true;
+
+  final bool _between;
 
   /// Horizontal inset. Defaults to symmetric horizontal [StarrySpacing.s4].
   final EdgeInsetsGeometry? padding;
@@ -137,7 +143,15 @@ class StarryGroupDivider extends StatelessWidget {
     final tokens = Theme.of(context).extension<StarryTokens>()!;
     return Padding(
       padding: padding ?? EdgeInsets.symmetric(horizontal: tokens.spacing.s4),
-      child: Divider(color: color ?? tokens.semantic.border),
+      child: Divider(
+        height: _between ? tokens.controlMetrics.borderThin : null,
+        thickness: tokens.controlMetrics.borderThin,
+        color:
+            color ??
+            tokens.semantic.border.withValues(
+              alpha: tokens.glass.borderOpacity,
+            ),
+      ),
     );
   }
 }

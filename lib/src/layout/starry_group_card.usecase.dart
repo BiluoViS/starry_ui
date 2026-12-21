@@ -30,7 +30,6 @@ Widget elevatedStarryGroupCard(BuildContext context) {
       elevated: true,
       children: <Widget>[
         StarrySettingsTile.navigation(title: 'Members', onTap: () {}),
-        const StarryGroupDivider(),
         StarryGroupAction(label: 'Add member', onPressed: () {}),
       ],
     ),

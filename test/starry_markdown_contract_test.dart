@@ -233,8 +233,9 @@ void main() {
       expect(
         short.parent as RenderBox,
         paints..everything((method, args) {
-          if (method == #drawRRect)
+          if (method == #drawRRect) {
             painted.add((args.first as RRect).outerRect);
+          }
           return true;
         }),
       );
@@ -378,12 +379,13 @@ void main() {
       expect(
         paragraph.parent as RenderBox,
         paints..everything((method, args) {
-          if (method == #drawLine)
+          if (method == #drawLine) {
             draw.add((
               args[0] as Offset,
               args[1] as Offset,
               (args[2] as Paint).strokeWidth,
             ));
+          }
           return true;
         }),
       );

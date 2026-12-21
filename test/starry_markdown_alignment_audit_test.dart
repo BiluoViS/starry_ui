@@ -54,8 +54,9 @@ void main() {
         expect(
           p.parent as RenderBox,
           paints..everything((method, args) {
-            if (method == #drawLine)
+            if (method == #drawLine) {
               marks.add((args[0] as Offset, args[1] as Offset));
+            }
             return true;
           }),
         );

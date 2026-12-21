@@ -40,6 +40,8 @@ import 'package:starry_ui/src/components/starry_expandable_card.usecase.dart'
     as _starry_ui_src_components_starry_expandable_card_usecase;
 import 'package:starry_ui/src/components/starry_masonry_card.usecase.dart'
     as _starry_ui_src_components_starry_masonry_card_usecase;
+import 'package:starry_ui/src/components/starry_message_action_bar.usecase.dart'
+    as _starry_ui_src_components_starry_message_action_bar_usecase;
 import 'package:starry_ui/src/components/starry_surface.usecase.dart'
     as _starry_ui_src_components_starry_surface_usecase;
 import 'package:starry_ui/src/feedback/starry_dialog.usecase.dart'
@@ -597,6 +599,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_components_starry_masonry_card_usecase
                 .starryMasonryCardPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryMessageActionBar',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Overview',
+            builder: _starry_ui_src_components_starry_message_action_bar_usecase
+                .overviewMessageActionBar,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_components_starry_message_action_bar_usecase
+                .playgroundMessageActionBar,
           ),
         ],
       ),

@@ -3,6 +3,47 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
 
 void main() {
+  testWidgets('group rules align with labels and preserve row spacing', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      for (final full in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: StarryGroupCard(
+                padding: EdgeInsets.zero,
+                fullWidthDividers: full,
+                children: const [
+                  StarrySettingsTile(title: 'First', dense: true),
+                  StarrySettingsTile(title: 'Second', dense: true),
+                ],
+              ),
+            ),
+          ),
+        );
+        final tiles = find.byType(StarrySettingsTile);
+        final first = tester.getRect(tiles.first);
+        final line = tester.getRect(find.byType(Divider));
+        final inset = full
+            ? 0.0
+            : tester.getTopLeft(find.text('First')).dx - first.left;
+        expect(line.left, first.left + inset);
+        expect(line.right, first.right - inset);
+        final t = tester.element(tiles.first).starryTokens;
+        expect(
+          tester.getRect(tiles.last).top - first.bottom,
+          t.controlMetrics.borderThin,
+        );
+        expect(
+          tester.widget<Divider>(find.byType(Divider)).color!.a,
+          lessThan(t.semantic.border.a),
+        );
+      }
+    }
+  });
+
   testWidgets('only form groups adopt the larger card corners', (tester) async {
     final t = StarryTokens.light;
     const card = StarryGroupCard(children: [Text('Group')]);

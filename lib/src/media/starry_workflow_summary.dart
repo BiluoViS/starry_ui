@@ -6,10 +6,29 @@ import '../theme/starry_tokens.dart';
 /// invents a step: [icon] and [label] are supplied by the caller's real event
 /// stream; [icon] may be null and falls back to a neutral dot marker.
 class StarryWorkflowStep {
-  const StarryWorkflowStep({this.icon, required this.label});
+  const StarryWorkflowStep({
+    this.icon,
+    required this.label,
+    this.onTap,
+    this.id,
+    this.content,
+    this.detailsBuilder,
+    this.children = const [],
+    this.keepVisible = false,
+    this.isActive = false,
+  });
+
+  /// Stable identity within a summary, including across tool group changes.
+  final Object? id;
+  final Widget? content;
+  final WidgetBuilder? detailsBuilder;
+  final List<StarryWorkflowStep> children;
+  final bool keepVisible;
+  final bool isActive;
 
   final IconData? icon;
   final String label;
+  final VoidCallback? onTap;
 }
 
 /// Collapsible single-row assistant summary: an optional avatar slot, the author
@@ -47,8 +66,7 @@ class StarryWorkflowSummary extends StatefulWidget {
 
   final bool initiallyExpanded;
 
-  /// A live workflow opens once and collapses on completion unless the reader
-  /// has explicitly chosen the disclosure state.
+  /// True during activity, false once the answer starts.
   final bool isRunning;
 
   @override
@@ -57,27 +75,78 @@ class StarryWorkflowSummary extends StatefulWidget {
 
 class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
   late bool _expanded = widget.initiallyExpanded || widget.isRunning;
-  bool _manuallyToggled = false;
-
+  bool _hovered = false;
+  // Preserve the mounted detail reader when a leaf moves into a new group.
+  final _rowKeys = <Object, GlobalKey<_TimelineRowState>>{};
+  final _groupsToOpen = <Object>{};
   bool get _hasSteps => widget.steps.isNotEmpty;
+
+  Iterable<StarryWorkflowStep> _rows(List<StarryWorkflowStep> steps) sync* {
+    for (final step in steps) {
+      yield step;
+      yield* _rows(step.children);
+    }
+  }
+
+  Widget _row(StarryWorkflowStep step) {
+    final id = step.id;
+    return _TimelineRow(
+      step,
+      key: id == null ? null : _rowKeys.putIfAbsent(id, GlobalKey.new),
+      buildRow: _row,
+      openOnRegroup: _groupsToOpen.remove(id),
+    );
+  }
+
+  void _save() {
+    if (widget.key is PageStorageKey) {
+      PageStorage.maybeOf(context)?.writeState(
+        context,
+        (widget.isRunning, _expanded),
+        identifier: (StarryWorkflowSummary, widget.key),
+      );
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (widget.key is! PageStorageKey) return;
-    final saved = PageStorage.maybeOf(context)?.readState(context);
-    if (saved is bool) {
-      _manuallyToggled = true;
-      _expanded = saved;
+    final saved = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: (StarryWorkflowSummary, widget.key));
+    if (saved is (bool, bool) && saved.$1 == widget.isRunning) {
+      _expanded = saved.$2;
     }
   }
 
   @override
   void didUpdateWidget(covariant StarryWorkflowSummary oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_manuallyToggled && oldWidget.isRunning != widget.isRunning) {
+    _groupsToOpen.clear();
+    if (oldWidget.isRunning != widget.isRunning) {
       _expanded = widget.isRunning;
+      _save();
+    } else {
+      final oldParents = {
+        for (final group in _rows(oldWidget.steps))
+          for (final child in group.children) child.id: group.id,
+      };
+      for (final group in _rows(widget.steps)) {
+        final id = group.id;
+        if (id != null &&
+            group.children.any(
+              (child) =>
+                  child.id != null &&
+                  oldParents[child.id] != id &&
+                  _rowKeys[child.id]?.currentState?._open == true,
+            )) {
+          _groupsToOpen.add(id);
+        }
+      }
     }
+    final ids = _rows(widget.steps).map((step) => step.id).toSet();
+    _rowKeys.removeWhere((id, _) => !ids.contains(id));
   }
 
   @override
@@ -88,8 +157,9 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
         ? Duration.zero
         : t.motion.durationMedium;
 
+    final pinned = widget.steps.where((step) => step.keepVisible).toList();
+    final shown = _expanded || pinned.isEmpty ? widget.steps : pinned;
     final header = Row(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         if (widget.avatar != null) ...<Widget>[
@@ -103,12 +173,11 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Flexible(
-                child: Text(
+                child: _Title(
                   widget.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  hovered: _hovered,
                   style: t.typography.labelSmall.textStyle.copyWith(
-                    color: s.textPrimary,
+                    color: _hovered ? s.textPrimary : s.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -117,12 +186,12 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
                   widget.elapsedText!.trim().isNotEmpty) ...<Widget>[
                 SizedBox(width: t.spacing.s1),
                 Flexible(
-                  child: Text(
+                  flex: 3,
+                  child: _Title(
                     widget.elapsedText!.trim(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    hovered: _hovered,
                     style: t.typography.bodySmall.textStyle.copyWith(
-                      color: s.textSecondary,
+                      color: _hovered ? s.textPrimary : s.textSecondary,
                       fontWeight: FontWeight.w300,
                     ),
                   ),
@@ -134,13 +203,17 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
         if (_hasSteps) ...<Widget>[
           SizedBox(width: t.spacing.s1),
           AnimatedRotation(
-            turns: _expanded ? 0.25 : 0,
+            turns: _expanded
+                ? (Directionality.of(context) == TextDirection.rtl
+                      ? -0.25
+                      : 0.25)
+                : 0,
             duration: duration,
             curve: t.motion.easingStandard,
             child: Icon(
               Icons.keyboard_arrow_right_rounded,
               size: t.controlMetrics.iconSm,
-              color: s.textSecondary,
+              color: _hovered ? s.textPrimary : s.textSecondary,
             ),
           ),
         ],
@@ -156,18 +229,19 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => setState(() {
-                  _manuallyToggled = true;
                   _expanded = !_expanded;
-                  if (widget.key is PageStorageKey) {
-                    PageStorage.maybeOf(
-                      context,
-                    )?.writeState(context, _expanded);
-                  }
+                  _save();
                 }),
+                onHover: (value) => setState(() => _hovered = value),
                 hoverColor: Colors.transparent,
                 highlightColor: Colors.transparent,
                 splashFactory: NoSplash.splashFactory,
-                child: header,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: t.controlMetrics.minTouchTarget,
+                  ),
+                  child: header,
+                ),
               ),
             ),
           )
@@ -179,32 +253,31 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
       children: <Widget>[
         row,
         TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: 0, end: _hasSteps && _expanded ? 1 : 0),
+          tween: Tween<double>(
+            begin: 0,
+            end: _hasSteps && (_expanded || pinned.isNotEmpty) ? 1 : 0,
+          ),
           duration: duration,
           curve: t.motion.easingStandard,
           builder: (context, value, child) {
             if (value == 0) return const SizedBox.shrink();
             return ClipRect(
               child: Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 heightFactor: value,
                 child: Opacity(opacity: value, child: child),
               ),
             );
           },
           child: Padding(
-            padding: EdgeInsets.only(left: t.spacing.s2, top: t.spacing.s1),
+            padding: EdgeInsetsDirectional.only(
+              start: t.spacing.s2,
+              top: t.spacing.s1,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                for (var i = 0; i < widget.steps.length; i++)
-                  _TimelineRow(
-                    step: widget.steps[i],
-                    isLast: i == widget.steps.length - 1,
-                    tokens: t,
-                  ),
-              ],
+              children: <Widget>[for (final step in shown) _row(step)],
             ),
           ),
         ),
@@ -213,56 +286,152 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
   }
 }
 
-class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({
-    required this.step,
-    required this.isLast,
-    required this.tokens,
-  });
+class _Title extends StatelessWidget {
+  const _Title(this.label, {required this.style, required this.hovered});
+  final String label;
+  final TextStyle style;
+  final bool hovered;
+  @override
+  Widget build(BuildContext context) {
+    final bold = style.copyWith(
+      fontWeight: style.fontWeight == FontWeight.w500
+          ? FontWeight.w600
+          : FontWeight.w400,
+    );
+    // Reserve the heavier title width without a second selectable label.
+    return Stack(
+      alignment: AlignmentDirectional.centerStart,
+      children: [
+        ExcludeSemantics(
+          child: SelectionContainer.disabled(
+            child: Opacity(
+              opacity: 0,
+              child: RichText(
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                text: TextSpan(text: label, style: bold),
+              ),
+            ),
+          ),
+        ),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: hovered ? bold : style,
+        ),
+      ],
+    );
+  }
+}
 
+class _TimelineRow extends StatefulWidget {
+  const _TimelineRow(
+    this.step, {
+    required this.buildRow,
+    required this.openOnRegroup,
+    super.key,
+  });
   final StarryWorkflowStep step;
-  final bool isLast;
-  final StarryTokens tokens;
+  final Widget Function(StarryWorkflowStep) buildRow;
+  final bool openOnRegroup;
+  @override
+  State<_TimelineRow> createState() => _TimelineRowState();
+}
+
+class _TimelineRowState extends State<_TimelineRow> {
+  late bool _open = widget.openOnRegroup;
+  bool _hover = false;
+  @override
+  void didUpdateWidget(_TimelineRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.step.isActive && !widget.step.isActive ||
+        oldWidget.step.detailsBuilder != null &&
+            widget.step.detailsBuilder == null) {
+      _open = false;
+    }
+    if (widget.openOnRegroup) _open = true;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = tokens.semantic;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Column(
-            children: <Widget>[
-              Icon(
-                step.icon ?? Icons.circle_outlined,
-                size: tokens.controlMetrics.iconXs,
-                color: s.textSecondary,
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: tokens.controlMetrics.borderThin,
-                    color: s.border,
-                  ),
+    final step = widget.step;
+    final t = Theme.of(context).extension<StarryTokens>()!;
+    final s = t.semantic;
+    final expandable = step.children.isNotEmpty || step.detailsBuilder != null;
+    final clickable = expandable || step.onTap != null;
+    final color = _hover ? s.textPrimary : s.textSecondary;
+    final style = t.typography.bodySmall.textStyle.copyWith(
+      color: color,
+      fontWeight: FontWeight.w300,
+    );
+    final title = Row(
+      children: [
+        Icon(
+          step.icon ?? Icons.circle_outlined,
+          size: t.controlMetrics.iconXs,
+          color: color,
+        ),
+        SizedBox(width: t.spacing.s1),
+        Flexible(
+          child: clickable
+              ? _Title(step.label, style: style, hovered: _hover)
+              : Semantics(
+                  container: true,
+                  child: Text(step.label, style: style),
                 ),
-            ],
+        ),
+        if (clickable)
+          Icon(
+            _open ? Icons.expand_more : Icons.chevron_right,
+            size: t.controlMetrics.iconSm,
+            color: color,
           ),
-          SizedBox(width: tokens.spacing.s1),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: tokens.spacing.s1),
-              child: Semantics(
-                container: true,
-                child: Text(
-                  step.label,
-                  style: tokens.typography.bodySmall.textStyle.copyWith(
-                    color: s.textSecondary,
-                    fontWeight: FontWeight.w300,
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.spacing.s1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (step.content != null)
+            step.content!
+          else if (!clickable)
+            title
+          else
+            Semantics(
+              button: true,
+              expanded: expandable ? _open : null,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  hoverColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  splashFactory: NoSplash.splashFactory,
+                  onHover: (value) => setState(() => _hover = value),
+                  onTap: expandable
+                      ? () => setState(() => _open = !_open)
+                      : step.onTap,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: t.controlMetrics.minTouchTarget,
+                    ),
+                    child: title,
                   ),
                 ),
               ),
             ),
-          ),
+          if (_open && step.detailsBuilder != null)
+            Builder(builder: step.detailsBuilder!),
+          for (final child in step.children)
+            if (_open || child.keepVisible)
+              Padding(
+                key: ValueKey(child.id ?? child),
+                padding: EdgeInsetsDirectional.only(start: t.spacing.s3),
+                child: widget.buildRow(child),
+              ),
         ],
       ),
     );
