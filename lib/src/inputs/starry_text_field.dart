@@ -26,6 +26,7 @@ class StarryTextField extends StatefulWidget {
     this.prefixIcon,
     this.leading,
     this.leadingGap,
+    this.edgeButtonExtent,
     this.trailing,
     this.suffixIcon,
     this.obscureText = false,
@@ -78,6 +79,7 @@ class StarryTextField extends StatefulWidget {
        prefixIcon = null,
        leading = null,
        leadingGap = null,
+       edgeButtonExtent = null,
        trailing = null,
        suffixIcon = null,
        obscureText = false,
@@ -114,6 +116,10 @@ class StarryTextField extends StatefulWidget {
   /// Pass 0 when the leading slot is collapsed to zero width so it leaves no
   /// phantom inset behind.
   final double? leadingGap;
+
+  /// Side of the outer square buttons in [leading] and/or [trailing].
+  /// Text-only ends retain the normal inset. Ignored in rectangular forms.
+  final double? edgeButtonExtent;
 
   /// Custom trailing widget slot. Rendered after the clear/suffix affordances.
   final Widget? trailing;
@@ -355,7 +361,25 @@ class _StarryTextFieldState extends State<StarryTextField>
                 widget.trailing!,
               ],
             ];
+            // Anchor to the single-line caps even as the field grows.
+            final extent = form ? null : widget.edgeButtonExtent;
+            final border = t.controlMetrics.focusBorderWidth;
+            // A full touch target can set the shell's minimum height.
+            final radius = math.max(
+              t.controlMetrics.controlHeight / 2,
+              (extent ?? 0) / 2 + border,
+            );
+            final opticalInset = extent == null
+                ? null
+                : radius + radius / 6 - border - extent / 2;
+            final start = widget.leading != null ? opticalInset : null;
             return StarryInputShell(
+              horizontalPadding: start,
+              trailingPadding: widget.trailing != null
+                  ? opticalInset
+                  : start == null
+                  ? null
+                  : StarryInputShell.endPadding(t),
               form: form,
               focused: isFocused,
               enabled: widget.enabled,

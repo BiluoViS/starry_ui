@@ -44,6 +44,50 @@ Widget _host(Widget child) {
 }
 
 void main() {
+  for (final extent in [40.0, kMinInteractiveDimension]) {
+    testWidgets(
+      'single edge button tracks cap at $extent without shifting text',
+      (tester) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        const key = Key('edge');
+        Future<void> pump({bool? atStart}) => tester.pumpWidget(
+          _host(
+            StarryTextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 4,
+              edgeButtonExtent: atStart == null ? null : extent,
+              leading: atStart == true
+                  ? SizedBox.square(key: key, dimension: extent)
+                  : null,
+              trailing: atStart == false
+                  ? SizedBox.square(key: key, dimension: extent)
+                  : null,
+            ),
+          ),
+        );
+        Rect shell() => tester.getRect(find.byType(StarryInputShell));
+        Rect text() => tester.getRect(find.byType(EditableText));
+        double center() => tester.getCenter(find.byKey(key)).dx;
+        await pump();
+        final plain = text();
+        await pump(atStart: false);
+        await tester.pumpAndSettle();
+        final target = shell().height * 7 / 12;
+        expect(shell().right - center(), closeTo(target, .01));
+        expect(text().left, plain.left);
+        await pump(atStart: true);
+        await tester.pumpAndSettle();
+        expect(center() - shell().left, closeTo(target, .01));
+        expect(text().right, plain.right);
+        controller.text = 'a\nb\nc';
+        await tester.pumpAndSettle();
+        expect(shell().height, greaterThan(target * 12 / 7));
+        expect(center() - shell().left, closeTo(target, .01));
+      },
+    );
+  }
   final tokens = StarryTokens.light;
   final fixedRadius = tokens.radius.xxl; // 28
 
