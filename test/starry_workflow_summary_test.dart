@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
@@ -10,6 +11,344 @@ Widget _host(Widget child) {
 }
 
 void main() {
+  Widget detailTrack({bool reduced = false}) => _host(
+    MediaQuery(
+      data: MediaQueryData(disableAnimations: reduced),
+      child: StarryWorkflowSummary(
+        name: 'Details timeline',
+        isRunning: true,
+        steps: [
+          for (final label in ['Thinking', 'Tool', 'Command'])
+            StarryWorkflowStep(
+              id: label,
+              label: label,
+              detailsBuilder: (_) => SizedBox(
+                height: 88,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Text('$label detail'),
+                ),
+              ),
+            ),
+          const StarryWorkflowStep(id: 'tail', label: 'Following step'),
+        ],
+      ),
+    ),
+  );
+
+  for (final label in ['Thinking', 'Tool', 'Command']) {
+    testWidgets(
+      '$label details animate their occupied content height in both directions',
+      (tester) async {
+        await tester.pumpWidget(detailTrack());
+        await tester.pumpAndSettle();
+        final row = find.text(label);
+        final following = find.text('Following step');
+        final details = find.text('$label detail');
+        double distance() =>
+            tester.getTopLeft(following).dy - tester.getTopLeft(row).dy;
+        final closed = distance();
+        expect(details, findsNothing);
+        await tester.tap(row);
+        await tester.pump();
+        expect(distance(), closeTo(closed, 0.5));
+        await tester.pump(const Duration(milliseconds: 70));
+        expect(distance(), greaterThan(closed));
+        expect(distance(), lessThan(closed + 88));
+        expect(details, findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(distance(), closeTo(closed + 88, 0.5));
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 70));
+        expect(distance(), greaterThan(closed));
+        expect(distance(), lessThan(closed + 88));
+        expect(details, findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(distance(), closeTo(closed, 0.5));
+        expect(details, findsNothing);
+      },
+    );
+  }
+
+  testWidgets('reduced motion opens and closes details on the first frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(detailTrack(reduced: true));
+    await tester.pumpAndSettle();
+    final details = find.text('Thinking detail');
+    await tester.tap(find.text('Thinking'));
+    await tester.pump();
+    expect(details, findsOneWidget);
+    await tester.tap(find.text('Thinking'));
+    await tester.pump();
+    expect(details, findsNothing);
+  });
+  testWidgets('same-level visible icons share a rail and uniform row rhythm', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StarryWorkflowSummary(
+          name: 'Timeline',
+          isRunning: true,
+          steps: [
+            const StarryWorkflowStep(
+              id: 'read',
+              label: 'Read fixture',
+              icon: Icons.folder,
+            ),
+            StarryWorkflowStep(
+              id: 'cmd',
+              label: 'Run fixture',
+              icon: Icons.terminal,
+              detailsBuilder: (_) => const Text('Fixture details'),
+            ),
+            const StarryWorkflowStep(
+              id: 'think',
+              label: 'Think fixture',
+              icon: Icons.lightbulb_outline,
+            ),
+            const StarryWorkflowStep(
+              id: 'note',
+              label: 'Note',
+              content: Text('Inline report'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final a = tester.getCenter(find.byIcon(Icons.folder)).dy;
+    final b = tester.getCenter(find.byIcon(Icons.terminal)).dy;
+    final c = tester.getCenter(find.byIcon(Icons.lightbulb_outline)).dy;
+    expect(b - a, closeTo(c - b, 0.1));
+    expect(
+      find.byKey(const ValueKey('starry-timeline-previous')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.byKey(const ValueKey('starry-timeline-next')),
+      findsNWidgets(2),
+    );
+    await tester.tap(find.text('Run fixture'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture details'), findsOneWidget);
+  });
+
+  for (final (dpr, scale, direction) in [
+    (1.0, 1.0, TextDirection.ltr),
+    (1.25, 1.35, TextDirection.ltr),
+    (1.5, 1.75, TextDirection.rtl),
+  ]) {
+    testWidgets(
+      'avatar, first-level markers and rails share X ($dpr/$scale/$direction)',
+      (tester) async {
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize = Size(480 * dpr, 720 * dpr);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        const avatarKey = ValueKey('portrait');
+        await tester.pumpWidget(
+          _host(
+            MediaQuery(
+              data: MediaQueryData(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: true,
+              ),
+              child: Directionality(
+                textDirection: direction,
+                child: const SizedBox(
+                  width: 320,
+                  child: StarryWorkflowSummary(
+                    name: 'Timeline',
+                    avatar: CircleAvatar(key: avatarKey, radius: 12),
+                    initiallyExpanded: true,
+                    steps: [
+                      StarryWorkflowStep(label: 'Read', icon: Icons.folder),
+                      StarryWorkflowStep(
+                        label: 'Group',
+                        icon: Icons.handyman_outlined,
+                        children: [
+                          StarryWorkflowStep(
+                            label: 'Nested file',
+                            icon: Icons.description_outlined,
+                          ),
+                          StarryWorkflowStep(
+                            label: 'Nested command',
+                            icon: Icons.terminal,
+                          ),
+                        ],
+                      ),
+                      StarryWorkflowStep(
+                        label: 'Think',
+                        icon: Icons.lightbulb_outline,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final avatarX = tester.getCenter(find.byKey(avatarKey)).dx;
+        final topIcons = [
+          Icons.folder,
+          Icons.handyman_outlined,
+          Icons.lightbulb_outline,
+        ];
+        for (final icon in topIcons) {
+          expect(tester.getCenter(find.byIcon(icon)).dx, avatarX);
+        }
+        final nextRail = find.byKey(const ValueKey('starry-timeline-next'));
+        final previousRail = find.byKey(
+          const ValueKey('starry-timeline-previous'),
+        );
+        for (final rails in [nextRail, previousRail]) {
+          expect(rails, findsNWidgets(2));
+          for (var i = 0; i < 2; i++) {
+            expect(tester.getCenter(rails.at(i)).dx, avatarX);
+          }
+        }
+        await tester.tap(find.text('Group'));
+        await tester.pumpAndSettle();
+        final nestedX = tester.getCenter(find.byIcon(Icons.terminal)).dx;
+        expect(
+          tester.getCenter(find.byIcon(Icons.description_outlined)).dx,
+          nestedX,
+        );
+        final gap =
+            StarryTokens.light.controlMetrics.iconXl +
+            StarryTokens.light.spacing.s2;
+        expect(nestedX - avatarX, direction == TextDirection.ltr ? gap : -gap);
+        for (final rails in [nextRail, previousRail]) {
+          final centers = [
+            for (var i = 0; i < 3; i++) tester.getCenter(rails.at(i)).dx,
+          ];
+          expect(centers, unorderedEquals([avatarX, avatarX, nestedX]));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('an open tool keeps its mounted details when it joins a group', (
+    tester,
+  ) async {
+    final original = StarryWorkflowStep(
+      id: 'first',
+      label: 'First command',
+      detailsBuilder: (_) => const Text('Command output'),
+    );
+    const following = StarryWorkflowStep(id: 'second', label: 'Second command');
+    Widget workflow(List<StarryWorkflowStep> steps) => _host(
+      StarryWorkflowSummary(name: 'Starry', isRunning: true, steps: steps),
+    );
+    await tester.pumpWidget(workflow([original]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('First command'));
+    await tester.pumpAndSettle();
+    final details = find.text('Command output');
+    final element = tester.element(details);
+
+    const note = StarryWorkflowStep(id: 'report', label: 'Report');
+    await tester.pumpWidget(
+      workflow([
+        note,
+        StarryWorkflowStep(
+          id: 'group',
+          label: 'Used 2 tools',
+          children: [original, following],
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Second command'), findsOneWidget);
+    expect(tester.element(details), same(element));
+
+    await tester.pumpWidget(workflow([note, original]));
+    await tester.pumpAndSettle();
+    expect(tester.element(details), same(element));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'hover across the row preserves width, reasoning closes when finished',
+    (tester) async {
+      Widget host(bool active) => _host(
+        SizedBox(
+          width: 390,
+          child: StarryWorkflowSummary(
+            name: 'Starry',
+            isRunning: true,
+            steps: [
+              StarryWorkflowStep(
+                id: 'r',
+                label: 'Reason',
+                isActive: active,
+                detailsBuilder: (_) => const Text('segment'),
+              ),
+              const StarryWorkflowStep(label: 'problem', keepVisible: true),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(true));
+      await tester.pumpAndSettle();
+      final title = find.text('Reason');
+      final arrow = find.byIcon(Icons.chevron_right);
+      final before = tester.getTopLeft(arrow);
+      final weight = tester.widget<Text>(title).style!.fontWeight!;
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer();
+      await mouse.moveTo(tester.getCenter(title) + const Offset(240, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(title).style!.fontWeight!.value,
+        greaterThan(weight.value),
+      );
+      expect(tester.getTopLeft(arrow), before);
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(find.text('segment'), findsOneWidget);
+      await tester.pumpWidget(host(false));
+      await tester.pumpAndSettle();
+      expect(find.text('segment'), findsNothing);
+      await tester.tap(find.text('Starry'));
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(find.text('problem'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'only actionable steps open details without folding the timeline',
+    (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          StarryWorkflowSummary(
+            name: 'Agent',
+            isRunning: true,
+            steps: [
+              const StarryWorkflowStep(label: 'Note'),
+              StarryWorkflowStep(label: 'Command', onTap: () => taps++),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      await tester.tap(find.text('Note'));
+      expect(taps, 0);
+      await tester.tap(find.text('Command'));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(find.text('Command'), findsOneWidget);
+    },
+  );
   group('StarryWorkflowSummary', () {
     testWidgets(
       'single row shows name and gray elapsed; no chevron without steps',
@@ -170,7 +509,7 @@ void main() {
 
     for (final manuallyExpanded in [false, true]) {
       testWidgets(
-        'manual disclosure $manuallyExpanded survives an ancestor replacement',
+        'manual disclosure $manuallyExpanded resets across phases on ancestor replacement',
         (tester) async {
           final bucket = PageStorageBucket();
           Widget workflow(String messageId, String runId, bool running) =>
@@ -196,12 +535,15 @@ void main() {
             await tester.tap(find.byType(InkWell));
             await tester.pumpAndSettle();
           }
-          await tester.pumpWidget(workflow('output', 'run-1', false));
+          await tester.pumpWidget(workflow('replacement', 'run-1', true));
           await tester.pumpAndSettle();
           expect(
             find.text('read a.txt'),
             manuallyExpanded ? findsOneWidget : findsNothing,
           );
+          await tester.pumpWidget(workflow('output', 'run-1', false));
+          await tester.pumpAndSettle();
+          expect(find.text('read a.txt'), findsNothing);
           await tester.pumpWidget(workflow('other-draft', 'run-2', true));
           await tester.pumpAndSettle();
           expect(find.text('read a.txt'), findsOneWidget);
@@ -213,7 +555,7 @@ void main() {
       );
 
       testWidgets(
-        'F36 manual disclosure $manuallyExpanded survives live and terminal updates',
+        'F36 manual disclosure $manuallyExpanded survives only same phase updates',
         (tester) async {
           Widget workflow(bool running) => _host(
             StarryWorkflowSummary(
@@ -235,13 +577,13 @@ void main() {
             await tester.pumpAndSettle();
             expect(
               find.text('read a.txt'),
-              manuallyExpanded ? findsOneWidget : findsNothing,
+              running && manuallyExpanded ? findsOneWidget : findsNothing,
             );
             expect(
               tester
                   .widget<AnimatedRotation>(find.byType(AnimatedRotation))
                   .turns,
-              manuallyExpanded ? 0.25 : 0,
+              running && manuallyExpanded ? 0.25 : 0,
             );
           }
           expect(tester.takeException(), isNull);

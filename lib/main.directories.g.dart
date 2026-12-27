@@ -118,6 +118,8 @@ import 'package:starry_ui/src/media/starry_media_stage.usecase.dart'
     as _starry_ui_src_media_starry_media_stage_usecase;
 import 'package:starry_ui/src/media/starry_reference_card.usecase.dart'
     as _starry_ui_src_media_starry_reference_card_usecase;
+import 'package:starry_ui/src/media/starry_workflow_summary.usecase.dart'
+    as _starry_ui_src_media_starry_workflow_summary_usecase;
 import 'package:starry_ui/src/navigation/starry_dock_bar.usecase.dart'
     as _starry_ui_src_navigation_starry_dock_bar_usecase;
 import 'package:starry_ui/src/navigation/starry_file_tree.usecase.dart'
@@ -1232,6 +1234,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Removable',
             builder: _starry_ui_src_media_starry_reference_card_usecase
                 .removableStarryReferenceCard,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryWorkflowSummary',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_media_starry_workflow_summary_usecase
+                .starryWorkflowSummaryVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_media_starry_workflow_summary_usecase
+                .starryWorkflowSummaryPlayground,
           ),
         ],
       ),
