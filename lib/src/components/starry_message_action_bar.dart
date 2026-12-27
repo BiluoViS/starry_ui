@@ -151,6 +151,8 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
   bool _focused = false;
   bool _menuOpen = false;
   String? _pending;
+  Object? _activation;
+  ModalRoute<StarryMessageActionChoice>? _floatingDialog;
   StarryMessageActionConfirmation? _confirmation;
   Object? _confirmationRequest;
   bool _submitting = false;
@@ -182,6 +184,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
 
   @override
   void dispose() {
+    _clearConfirmation();
     _overflow.dispose();
     _cancelFocus.dispose();
     super.dispose();
@@ -216,7 +219,11 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
     } else if (item.prepareConfirmation != null ||
         item.confirmationLabel != null) {
       _details.close();
-      setState(() => _pending = id);
+      final activation = Object();
+      setState(() {
+        _pending = id;
+        _activation = activation;
+      });
       final prepare =
           item.prepareConfirmation ??
           () async {
@@ -236,51 +243,87 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
           };
       if (widget.floating) {
         try {
-          await _confirmOutsideStrip(item, prepare);
+          await _confirmOutsideStrip(item, activation, prepare);
         } finally {
-          if (mounted) setState(_clearConfirmation);
+          if (_isCurrentActivation(activation)) setState(_clearConfirmation);
         }
       } else {
-        await _loadConfirmation(prepare);
+        await _loadConfirmation(prepare, activation);
       }
     } else {
       item.onPressed!();
     }
   }
 
+  // An action ID can be removed and reintroduced while an older preview is
+  // awaiting data or a dialog. Each activation owns its entire confirmation.
+  bool _isCurrentActivation(Object activation) =>
+      mounted && identical(_activation, activation);
+
+  void _dismissFloatingDialog(ModalRoute<StarryMessageActionChoice> route) {
+    // Revocation can arrive inside didUpdateWidget or dispose. Remove only the
+    // owned route, after the frame, never whichever route is currently on top.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
   Future<void> _confirmOutsideStrip(
     StarryMessageActionItem item,
+    Object activation,
     FutureOr<StarryMessageActionConfirmation?> Function() prepare,
   ) async {
     var stage = await prepare();
-    while (mounted && _pending == item.id && stage != null) {
-      if (!mounted) return;
+    while (stage != null) {
+      if (!mounted || !_isCurrentActivation(activation)) return;
       final visible = stage;
+      ModalRoute<StarryMessageActionChoice>? route;
       final choice = await StarryDialog.show<StarryMessageActionChoice>(
         context: context,
-        builder: (dialog) => StarryDialog(
-          title: visible.title ?? item.label,
-          message: visible.hint,
-          actions: [
-            StarryDialogAction(
-              label: MaterialLocalizations.of(dialog).cancelButtonLabel,
-              onPressed: () => Navigator.of(dialog).pop(),
-            ),
-            for (final choice in visible.choices)
+        builder: (dialog) {
+          route = ModalRoute.of<StarryMessageActionChoice>(dialog);
+          if (!_isCurrentActivation(activation)) {
+            if (route != null) _dismissFloatingDialog(route!);
+            return const SizedBox.shrink();
+          }
+          _floatingDialog = route;
+          return StarryDialog(
+            title: visible.title ?? item.label,
+            message: visible.hint,
+            actions: [
               StarryDialogAction(
-                label: choice.label,
-                destructive: choice.destructive,
-                onPressed: () => Navigator.of(dialog).pop(choice),
+                label: MaterialLocalizations.of(dialog).cancelButtonLabel,
+                onPressed: () => Navigator.of(dialog).pop(),
               ),
-          ],
-        ),
+              for (final choice in visible.choices)
+                StarryDialogAction(
+                  label: choice.label,
+                  destructive: choice.destructive,
+                  onPressed: () {
+                    if (_isCurrentActivation(activation)) {
+                      Navigator.of(dialog).pop(choice);
+                    }
+                  },
+                ),
+            ],
+          );
+        },
       );
-      if (!mounted || _pending != item.id || choice == null) return;
+      if (identical(_floatingDialog, route)) _floatingDialog = null;
+      if (!_isCurrentActivation(activation) || choice == null) return;
+      setState(() => _submitting = true);
       stage = await choice.onPressed();
+      if (_isCurrentActivation(activation)) {
+        setState(() => _submitting = false);
+      }
     }
   }
 
   void _clearConfirmation() {
+    final dialog = _floatingDialog;
+    _floatingDialog = null;
+    if (dialog != null) _dismissFloatingDialog(dialog);
+    _activation = null;
     _pending = null;
     _confirmation = null;
     _confirmationRequest = null;
@@ -288,10 +331,13 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
   }
 
   Future<void> _loadConfirmation(
-    FutureOr<StarryMessageActionConfirmation?> Function() load, {
+    FutureOr<StarryMessageActionConfirmation?> Function() load,
+    Object activation, {
     bool submitting = false,
   }) async {
-    if (_confirmationRequest != null) return;
+    if (!_isCurrentActivation(activation) || _confirmationRequest != null) {
+      return;
+    }
     final request = Object();
     setState(() {
       _confirmation = null;
@@ -303,7 +349,8 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
     try {
       next = await load();
     } finally {
-      if (mounted && identical(request, _confirmationRequest)) {
+      if (_isCurrentActivation(activation) &&
+          identical(request, _confirmationRequest)) {
         setState(() {
           if (next == null) {
             _clearConfirmation();
@@ -564,6 +611,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                 ).cancelButtonLabel;
                 final stamp = widget.timestamp;
                 final actions = <Widget>[];
+                final activation = _activation;
                 final choices =
                     _confirmation?.choices ??
                     const <StarryMessageActionChoice>[];
@@ -596,9 +644,15 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                     style: choice.destructive
                         ? style.copyWith(color: t.semantic.errorStrong)
                         : style,
-                    onPressed: () => unawaited(
-                      _loadConfirmation(choice.onPressed, submitting: true),
-                    ),
+                    onPressed: activation == null
+                        ? null
+                        : () => unawaited(
+                            _loadConfirmation(
+                              choice.onPressed,
+                              activation,
+                              submitting: true,
+                            ),
+                          ),
                   ),
                 );
                 if (_pending != null && !widget.floating) {
@@ -627,9 +681,13 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                         label: cancel,
                         style: style,
                         focusNode: _cancelFocus,
-                        onPressed: _submitting
+                        onPressed: _submitting || activation == null
                             ? null
-                            : () => setState(_clearConfirmation),
+                            : () {
+                                if (_isCurrentActivation(activation)) {
+                                  setState(_clearConfirmation);
+                                }
+                              },
                       ),
                     ),
                   );

@@ -52,6 +52,7 @@ void main() {
     double scale = 1,
     bool rtl = false,
     bool revealed = true,
+    bool floating = false,
     TargetPlatform platform = TargetPlatform.windows,
   }) {
     return MaterialApp(
@@ -80,6 +81,7 @@ void main() {
                           timestamp: timestamp,
                           alignEnd: alignEnd,
                           revealed: revealed,
+                          floating: floating,
                         ),
                         const Text('next message'),
                       ],
@@ -222,6 +224,190 @@ void main() {
     expect(find.byTooltip('Truncate'), findsOneWidget);
     expect(calls, 0);
   });
+  StarryMessageActionConfirmation stage(String label, VoidCallback execute) =>
+      StarryMessageActionConfirmation(
+        title: label,
+        choices: [
+          StarryMessageActionChoice(
+            label: 'Confirm $label',
+            onPressed: () {
+              execute();
+              return null;
+            },
+          ),
+        ],
+      );
+
+  List<StarryMessageActionItem> prepareAction(
+    Future<StarryMessageActionConfirmation?> Function() prepare,
+  ) => [
+    StarryMessageActionItem(
+      id: 'truncate',
+      icon: Icons.content_cut,
+      label: 'Truncate',
+      prepareConfirmation: prepare,
+    ),
+  ];
+
+  testWidgets(
+    'floating preview cannot survive same-id revocation and reactivation',
+    (tester) async {
+      final old = Completer<StarryMessageActionConfirmation?>();
+      final current = Completer<StarryMessageActionConfirmation?>();
+      var oldCalls = 0;
+      var currentCalls = 0;
+      await tester.pumpWidget(
+        host(prepareAction(() => old.future), floating: true),
+      );
+      await tester.tap(find.byTooltip('Truncate'));
+      await tester.pump();
+      await tester.pumpWidget(host([], floating: true));
+      await tester.pumpWidget(
+        host(prepareAction(() => current.future), floating: true),
+      );
+      await tester.tap(find.byTooltip('Truncate'));
+      await tester.pump();
+
+      old.complete(stage('Old preview', () => oldCalls++));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Old preview'), findsNothing);
+
+      current.complete(stage('Current preview', () => currentCalls++));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Current preview'), findsOneWidget);
+      await tester.tap(find.text('Confirm Current preview'));
+      await tester.pumpAndSettle();
+      expect(oldCalls, 0);
+      expect(currentCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'revocation does not dismiss another modal above its confirmation',
+    (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        host(
+          prepareAction(() async => stage('Old dialog', () => calls++)),
+          floating: true,
+        ),
+      );
+      await tester.tap(find.byTooltip('Truncate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Old dialog'), findsOneWidget);
+      final context = tester.element(find.byType(StarryDialog));
+      unawaited(
+        StarryDialog.show<void>(
+          context: context,
+          builder: (dialog) => StarryDialog(
+            title: 'Independent dialog',
+            actions: [
+              StarryDialogAction(
+                label: 'Close independent dialog',
+                onPressed: () => Navigator.of(dialog).pop(),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host([], floating: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Independent dialog'), findsOneWidget);
+      await tester.tap(find.text('Close independent dialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Old dialog'), findsNothing);
+      expect(find.text('next message'), findsOneWidget);
+      expect(calls, 0);
+    },
+  );
+
+  testWidgets('floating revoke dismisses only its own open confirmation', (
+    tester,
+  ) async {
+    var oldCalls = 0;
+    var currentCalls = 0;
+    await tester.pumpWidget(
+      host(
+        prepareAction(() async => stage('Old dialog', () => oldCalls++)),
+        floating: true,
+      ),
+    );
+    await tester.tap(find.byTooltip('Truncate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Old dialog'), findsOneWidget);
+    await tester.pumpWidget(host([], floating: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Old dialog'), findsNothing);
+    expect(find.text('next message'), findsOneWidget);
+
+    await tester.pumpWidget(
+      host(
+        prepareAction(
+          () async => stage('Current dialog', () => currentCalls++),
+        ),
+        floating: true,
+      ),
+    );
+    await tester.tap(find.byTooltip('Truncate'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm Current dialog'));
+    await tester.pumpAndSettle();
+    expect(oldCalls, 0);
+    expect(currentCalls, 1);
+  });
+
+  testWidgets(
+    'late floating choice result cannot replace or clear a new activation',
+    (tester) async {
+      final oldChoice = Completer<StarryMessageActionConfirmation?>();
+      final current = Completer<StarryMessageActionConfirmation?>();
+      var oldStarts = 0;
+      var staleNextCalls = 0;
+      var currentCalls = 0;
+      await tester.pumpWidget(
+        host(
+          prepareAction(
+            () async => StarryMessageActionConfirmation(
+              choices: [
+                StarryMessageActionChoice(
+                  label: 'Start preview action',
+                  onPressed: () {
+                    oldStarts++;
+                    return oldChoice.future;
+                  },
+                ),
+              ],
+            ),
+          ),
+          floating: true,
+        ),
+      );
+      await tester.tap(find.byTooltip('Truncate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start preview action'));
+      await tester.pumpAndSettle();
+      expect(oldStarts, 1);
+      await tester.pumpWidget(host([], floating: true));
+      await tester.pumpWidget(
+        host(prepareAction(() => current.future), floating: true),
+      );
+      await tester.tap(find.byTooltip('Truncate'));
+      await tester.pump();
+
+      oldChoice.complete(stage('Stale next stage', () => staleNextCalls++));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Stale next stage'), findsNothing);
+      current.complete(stage('Current preview', () => currentCalls++));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm Current preview'));
+      await tester.pumpAndSettle();
+      expect(oldStarts, 1);
+      expect(staleNextCalls, 0);
+      expect(currentCalls, 1);
+    },
+  );
+
   testWidgets(
     'historical row reveals on hover and keyboard focus without moving the next message',
     (tester) async {
