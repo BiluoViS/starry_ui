@@ -34,6 +34,7 @@ export 'src/media/starry_workflow_summary.dart';
 
 // Containers / surfaces.
 export 'src/components/starry_action_item.dart';
+export 'src/components/starry_message_action_bar.dart';
 export 'src/components/starry_action_list.dart';
 export 'src/components/starry_action_surface.dart';
 export 'src/components/starry_action_option_card.dart';

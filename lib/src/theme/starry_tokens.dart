@@ -750,6 +750,8 @@ abstract final class StarryControlMetricsTokens {
   static const double heightXl = 56;
 
   // Icon sizes within controls (5 tiers).
+  /// Desktop message actions paint a smaller glyph without shrinking hit targets.
+  static const double compactMessageActionGlyph = 12;
   static const double iconXs = 14;
   static const double iconSm = 16;
   static const double iconMd = 18;
@@ -812,6 +814,8 @@ class StarryControlMetrics {
   double get heightXl => StarryControlMetricsTokens.heightXl;
 
   // Icon sizes within controls (5 tiers).
+  double get compactMessageActionGlyph =>
+      StarryControlMetricsTokens.compactMessageActionGlyph;
   double get iconXs => StarryControlMetricsTokens.iconXs;
   double get iconSm => StarryControlMetricsTokens.iconSm;
   double get iconMd => StarryControlMetricsTokens.iconMd;
