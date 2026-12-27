@@ -154,6 +154,8 @@ import 'package:starry_ui/src/navigation/starry_navigation_pane.usecase.dart'
     as _starry_ui_src_navigation_starry_navigation_pane_usecase;
 import 'package:starry_ui/src/navigation/starry_page_top_bar.usecase.dart'
     as _starry_ui_src_navigation_starry_page_top_bar_usecase;
+import 'package:starry_ui/src/navigation/starry_page_top_bar_scope.usecase.dart'
+    as _starry_ui_src_navigation_starry_page_top_bar_scope_usecase;
 import 'package:starry_ui/src/navigation/starry_round_action_button.usecase.dart'
     as _starry_ui_src_navigation_starry_round_action_button_usecase;
 import 'package:starry_ui/src/navigation/starry_segmented_control.usecase.dart'
@@ -1567,6 +1569,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With Actions',
             builder: _starry_ui_src_navigation_starry_page_top_bar_usecase
                 .withActionsStarryPageTopBar,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryPageTopBarScope',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_navigation_starry_page_top_bar_scope_usecase
+                .starryPageTopBarScopeVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_navigation_starry_page_top_bar_scope_usecase
+                .starryPageTopBarScopePlayground,
           ),
         ],
       ),
