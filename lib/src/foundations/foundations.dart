@@ -469,7 +469,7 @@ class _PosterHeader extends StatelessWidget {
                   ),
                 ),
                 TextSpan(
-                  text: '   v1.0 · 2026-07',
+                  text: '   PREVIEW',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
