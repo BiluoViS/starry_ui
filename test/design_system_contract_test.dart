@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
@@ -433,4 +434,88 @@ void main() {
       expect(theme.extension<StarryApplicationTokens>(), isNotNull);
     });
   }
+  for (final form in [false, true]) {
+    testWidgets('toggle focus with next $form', (tester) async {
+      final actions = <String>[];
+      final tile = StarrySettingsTile.toggle(
+        title: 'Switch',
+        value: true,
+        onChanged: (_) => actions.add('toggle'),
+      );
+      await tester.pumpWidget(
+        host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tile,
+              StarryButton(label: 'Next', onPressed: () => actions.add('next')),
+            ],
+          ),
+          form: form,
+        ),
+      );
+      for (int i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.getSize(find.byWidget(tile)).height, 48);
+      expect(actions.take(2), ['toggle', 'next']);
+    });
+  }
+  for (final scale in [1.0, 2.0]) {
+    for (final width in [280.0, 358.0]) {
+      testWidgets('segment $width $scale', (tester) async {
+        final handle = tester.ensureSemantics();
+        final labels = ['My AI', 'Access & keys'];
+        await tester.pumpWidget(
+          host(
+            StarrySegmentedControl(
+              labels: labels,
+              selectedIndex: 0,
+              onChanged: (_) {},
+            ),
+            width: width,
+            scale: scale,
+          ),
+        );
+        for (final label in labels) {
+          final p = tester.renderObject<RenderParagraph>(find.text(label));
+          final flags = tester.getSemantics(find.text(label)).flagsCollection;
+          expect(
+            p.size.height,
+            greaterThanOrEqualTo(p.getMaxIntrinsicHeight(p.size.width)),
+          );
+          expect(
+            flags.isSelected,
+            label == labels.first ? ui.Tristate.isTrue : ui.Tristate.isFalse,
+          );
+        }
+        handle.dispose();
+      });
+    }
+  }
+  testWidgets('dynamic list cursor', (tester) async {
+    final commands = <String>[];
+    Widget surface(List<String> ids) => host(
+      StarryActionList(
+        showFilter: false,
+        items: [for (final id in ids) StarryActionItem(id: id, title: id)],
+        onItemSelected: (item) => commands.add(item.id),
+      ),
+    );
+    await tester.pumpWidget(surface(['a', 'b', 'c']));
+    await tester.pumpAndSettle();
+    for (int i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(surface(['new', 'a', 'b', 'c']));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(commands, ['b', 'b']);
+  });
 }

@@ -4,24 +4,24 @@ Shared Flutter design-system package for the Starry product family.
 
 ## Boundary
 
-- Owns every `Starry*` public widget and the `StarryTokens` theme extension family.
-- Consumed by `starry` through a `path: ../starry_ui` dependency.
-- Has a strict one-way dependency rule: this package must never import `package:starry/`.
+- Owns the public `Starry*` widget library and the `StarryTokens` theme
+  extension family, including application-specific extensions.
+- The host uses a `path: ../starry_ui` development dependency and fixes the
+  package revision for distribution.
+- One-way dependency: this package must never import `package:starry/`.
+- The public entrypoint is `lib/starry_ui.dart`; implementation lives below
+  `lib/src/`. A lack of host calls alone does not justify removing a public API.
 
-## Conventions
+## Conventions and verification
 
-- Colors, spacing, radius, motion and opacity come from tokens; literals are gated by
-  `custom_lint` rules plus the repo checkers in the host application.
-- Every public widget is expected to have a Widgetbook use-case covering its main variants.
-- Tests: `flutter test` in this package must stay green before the host application is updated.
+Follow `AGENTS.md` and the design-system guide `DESIGN_SYSTEM.md`. Colors,
+spacing, radius, motion and opacity come from tokens. Public widgets require
+representative Widgetbook usage and tests; the preview is a development surface
+and is not a product package. Widgetbook tooling is a development dependency.
+Use `flutter test` and the applicable local analyzer, browser and pinned host
+golden checks before changing a shared widget contract.
 
-## Known governance context (2026-09-19)
-
-- `dart format .` reports 79 of 149 files as changed; formatting the package is an open decision,
-  not an accepted task.
-- 22 barrel-exported public widgets currently have zero production consumption in the host app;
-  5 of them are still instantiated inside the package.
-- Widgetbook (`widgetbook`, `widgetbook_annotation`, `widgetbook_generator`) sits in
-  `dev_dependencies`, so it is not a transitive dependency of the host application.
-  (`lib/src/_migrating/` was removed in `ui-greenfield-cleanup`; the migration it staged has
-  converged into `lib/src/components/` and the role directories.)
+The current source, exports and test results are authoritative. Historical
+formatting counts, usage counts and migration observations are private evidence,
+not ongoing acceptance claims. Preserve current specifications under
+`openspec/specs/`; private OpenSpec process history is separate.

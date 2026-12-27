@@ -17,7 +17,11 @@ Widget _swatch(BuildContext context, String label, Widget layer) {
   );
 }
 
-@UseCase(name: 'All States', type: StarryStateLayer)
+@UseCase(
+  path: '[Internal]/interactions',
+  name: 'All States',
+  type: StarryStateLayer,
+)
 Widget allStatesStarryStateLayer(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   Widget base(Widget child) => DecoratedBox(
@@ -86,7 +90,11 @@ Widget allStatesStarryStateLayer(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Playground', type: StarryStateLayer)
+@UseCase(
+  path: '[Internal]/interactions',
+  name: 'Playground',
+  type: StarryStateLayer,
+)
 Widget playgroundStarryStateLayer(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   final hovered = context.knobs.boolean(label: 'Hovered', initialValue: false);

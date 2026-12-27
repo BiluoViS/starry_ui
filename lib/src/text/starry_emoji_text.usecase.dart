@@ -5,7 +5,7 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_emoji_text.dart';
 
-@UseCase(name: 'Default', type: StarryEmojiText)
+@UseCase(path: '[Internal]/text', name: 'Default', type: StarryEmojiText)
 Widget defaultStarryEmojiText(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Padding(
@@ -23,7 +23,7 @@ Widget defaultStarryEmojiText(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Playground', type: StarryEmojiText)
+@UseCase(path: '[Internal]/text', name: 'Playground', type: StarryEmojiText)
 Widget playgroundStarryEmojiText(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Padding(

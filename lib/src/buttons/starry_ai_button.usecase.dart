@@ -5,7 +5,7 @@ import 'package:widgetbook/widgetbook.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_ai_button.dart';
 
-@UseCase(name: 'All States', type: StarryAiButton)
+@UseCase(path: '[Internal]/buttons', name: 'All States', type: StarryAiButton)
 Widget allStatesStarryAiButton(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Padding(
@@ -23,7 +23,7 @@ Widget allStatesStarryAiButton(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Sizes', type: StarryAiButton)
+@UseCase(path: '[Internal]/buttons', name: 'Sizes', type: StarryAiButton)
 Widget sizesStarryAiButton(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return Padding(
@@ -40,7 +40,7 @@ Widget sizesStarryAiButton(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Playground', type: StarryAiButton)
+@UseCase(path: '[Internal]/buttons', name: 'Playground', type: StarryAiButton)
 Widget playgroundStarryAiButton(BuildContext context) {
   return Center(
     child: StarryAiButton(

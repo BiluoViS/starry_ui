@@ -5,7 +5,7 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_page_wrapper.dart';
 
-@UseCase(name: 'Default', type: StarryPageWrapper)
+@UseCase(path: '[Internal]/layout', name: 'Default', type: StarryPageWrapper)
 Widget defaultStarryPageWrapper(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return StarryPageWrapper(
@@ -17,7 +17,7 @@ Widget defaultStarryPageWrapper(BuildContext context) {
   );
 }
 
-@UseCase(name: 'Playground', type: StarryPageWrapper)
+@UseCase(path: '[Internal]/layout', name: 'Playground', type: StarryPageWrapper)
 Widget playgroundStarryPageWrapper(BuildContext context) {
   final t = Theme.of(context).extension<StarryTokens>()!;
   return StarryPageWrapper(

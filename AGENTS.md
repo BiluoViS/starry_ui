@@ -252,8 +252,8 @@ Starry 落地:内圆角控件用 `t.radius.lg - t.controlMetrics.innerRadiusDelt
   `minTouchTarget(48)` 见方的圆形命中区扣在 `controlHeight(48)` 高的胶囊右端,
   图标中心落在 `controlHeight/2` 处(=胶囊半圆心),共用圆心。定位量见
   `StarryInputShell.endCapNudge`(§1.5.6)。**"图标顶到药丸圆角"是搜索框专属观感**,
-  不是通用输入框规则:`StarryTextField` 的尾部控件(清除键 / suffixIcon / trailing)
-  一律走**统一内缩** `endPadding(20)`,与 `suffixIcon`、leading 同一口径,左右视觉对称。
+  普通 `StarryTextField` 未设置 `edgeButtonExtent` 时，清除键、suffixIcon 和 trailing
+  默认沿用 `endPadding`。胶囊两端的独立图标按钮按 §1.5.4.1 排布。
   清除键保留 `minTouchTarget(48)` 宽的命中区,但**图标在框内居中**——这样
   `IconButton` 的 hover/splash 圆环始终扣在"×"上(用 `alignment` 只挪字形、不挪墨圈,
   会让圆环偏心)。居中的字形比裸 `suffixIcon` 多缩进半个命中余量
@@ -301,6 +301,22 @@ App 图标圆角 ≈ 22.37% × 边长
   [[Optical adjustments | Bjango]](https://bjango.com/articles/opticaladjustments/)。
 - 与 §2 规则 1(纯图标按钮必须 `Semantics`)配合:补偿的是**图标绘制位置**,
   命中区(§1.5.6)不跟着偏。
+
+##### 1.5.4.1 胶囊两端图标的光学对齐
+
+新建或调整聊天输入框、工具条等胶囊容器时，两端无独立可见底形的图标按钮
+统一以端部半圆的圆心为基准，向容器内部偏移 **半径的 1/6**。这是 Starry 的
+设计比例。每端只定位最外侧按钮，同组其他按钮沿用组内间距。
+
+- 取单行外壳高度 `H`，半径 `R = H / 2`。按钮中心距对应外缘应为 `R + R / 6`。
+  多行展开时仍按单行高度计算，避免按钮横移。
+- 设单侧占位描边宽度为 `b`，该端按钮布局宽度为 `W`，从描边内缘算起的留白为
+  `max(0, R + R / 6 − b − W / 2)`。禁止写死左右内边距或用平移模拟布局。
+  `StarryTextField` 两端按钮等宽时传入 `edgeButtonExtent`，不在调用方重复计算。
+- 按钮、命中区和交互反馈一起定位。§1.5.4 的字形重心修正仅作用于按钮内部。
+  有可见底形的内嵌圆钮、胶囊及 §1.5.2 的搜索框清除键保持严格同心。
+- 验收时测量两端按钮中心到各自外缘的距离，覆盖单行、多行和不同控件高度。
+  例如外壳高 48 时两端中心距外缘均为 28，高 60 时均为 35。
 
 #### 1.5.5 光学过冲:等"面积"而非等"外接尺寸"
 
@@ -401,7 +417,7 @@ App 图标圆角 ≈ 22.37% × 边长
    50+ 列表虚拟化(`ListView.builder`);只动画 transform/opacity。
 4. **风格选择 (HIGH)** — 风格与产品一致;**禁止 emoji 当图标**,用矢量
    `Icons.*`;状态(hover/pressed/disabled)视觉清晰;每屏一个主 CTA。
-5. **布局响应 (HIGH)** — 移动优先;断点 375/768/1024/1440;无横向滚动;
+5. **布局响应 (HIGH)** — 移动优先;断点遵循 StarryBreakpoints 600/840/1200/1600;无横向滚动;
    正文移动端 ≥16;固定元素给底层内容留安全 padding。
 6. **字体配色 (MEDIUM)** — 行高 1.5+;语义色 token;暗色用降饱和变体而非反色;
    数字列/价格/计时用 tabular figures 防抖动。
@@ -592,36 +608,36 @@ dart run build_runner build --delete-conflicting-outputs
    - **已批准的字体专项例外**:原生使用本包完整的思源黑体可变字体，通过 package family
      引用；字号及字重不变。Web 使用 Starry Sans Core，消费方正式构建须应用
      主工程 `tools/web_fonts.py` 策略，避免打入原生字体。
-   - **已批准的受控扩充记录**:2026-07 经用户批准新增第 8 个 token 组 `controlMetrics`
+   - **现行受控设计规则**:第 8 个 token 组 `controlMetrics`
      (`StarryControlMetrics`)——「交互控件本体固有尺寸」独立原子维度,与 `spacing`(间距)
-     `radius`(圆角)正交。该维度经授权一次性做满成套刻度(高度 5 档 / 图标 5 档 / 描边 2 档
+     `radius`(圆角)正交。该维度保持一套完整刻度(高度 5 档 / 图标 5 档 / 描边 2 档
      + 语义 getter),即使部分档位当前无组件消费,属该维度内的设计决策,凌驾于反预埋条款。
      跨到其他维度(如 `elevation` / `motion`)仍适用「能不加就不加」:品牌壳阴影复用
      `elevation.level1`、按压复用 `motion.durationShort` / `easingStandard`,不得为单个
      控件新增 elevation 级或 motion 项。
-   - **已批准的受控扩充记录**:2026-07 经用户批准在 `StarrySemanticColors` 新增 `onError`
+   - **现行受控设计规则**:在 `StarrySemanticColors` 新增 `onError`
      语义色(浅/深主题均为纯白 `#FFFFFF`,即 error 底上的前景色)。此前 `StarryBadge` 计数
-     文字缺少对应语义角色,只能裸写 `Colors.white`;补 `onError` 后 badge 前景改为
-    `t.semantic.onError`,消除该处硬编码。属语义色族内补全,不新增维度。
-   - **已批准的受控扩充记录**:2026-07 经用户批准新增第 9 个 token 组 `indicator`
+     文字缺少对应语义角色,只能裸写 `Colors.white`;补 `onError` 后由语义色提供前景；计数 badge 的默认底面现为
+     `errorStrong`，文字用语义层 `onDanger` 保证对比度，消除该处硬编码。属语义色族内补全,不新增维度。
+   - **现行受控设计规则**:第 9 个 token 组 `indicator`
      (`StarryIndicator`)——「状态点/指示点直径」独立原子维度,与 `controlMetrics`
      (交互控件尺寸)正交:状态点是装饰性、非交互标记,不承载触控/4pt 控件节奏承诺,
      故不并入 controlMetrics 而单独成族。两档 `dotSm=8` / `dotMd=12`,统一此前
      `StarryBadge`(硬编码 8)与 `StarryMessageList` 未读点(硬编码 12)两处不一致的裸值。
      属新维度,受控例外;Foundations 因仅 2 档且语义邻近,并入 `ControlMetricsFoundation`
      的 `指示器 · INDICATOR` 子分区,不单开页。
-   - **已批准的受控扩充记录**:2026-07 经用户批准对 `app_theme.dart` 做主题级
+   - **现行受控设计规则**: `app_theme.dart` 做主题级
      颜色收敛——移除独立声明的 `onBrand`(`0xFF241B45`)与蓝色 `secondary`
      (`0xFF4F8CF7`)两个颜色 const,改为从 `StarryTokens.semantic`(`onBrand` /
      `brandStrong`)派生,消除 app_theme 与令牌的双真源;`seed`(`0xFFAB99FF`)
      字面量保持不变。属主题装配收敛(非组件迁移),对 `app_theme.dart` 的非零差异
      为受控例外,规则见 §1.4。**上文"迁移普通组件时 app_theme.dart 应保持零差异"
-     仍成立**:组件迁移中不得夹带 app_theme 改动,主题级颜色收敛须像本次一样单独获批。
-   - **已批准的受控扩充记录**:2026-11-09 用户确认新增
+     仍成立**:组件迁移中不得夹带 app_theme 改动,主题级颜色收敛须单独获批。
+   - **现行受控设计规则**:
      `semantic.backgroundImageOverlay`，用于摄影背景上的主题可读性遮罩，
      后续跨页面复用。浅色为白色约 82%，深色为主题背景色约 84%；
      与弹窗 `scrim`、媒体底部渐变 `mediaOverlayEnd` 分工独立。
-   - **已批准的受控扩充记录**:2026-11-10 用户确认磨砂内容区块使用更低的填充不透明度
+   - **现行受控设计规则**:磨砂内容区块使用更低的填充不透明度
      与更轻的背景模糊：`glass.contentSurfaceOpacity = 0.38`、
      `glass.contentBlurSigma = 8`（媒体玻璃仍为 `surfaceOpacity = 0.82`、
      `blurSigma = 22`），让摄影背景可辨认地透过内容区块。该值在摄影背景遮罩之上合成，

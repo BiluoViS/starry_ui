@@ -3,7 +3,7 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 
 import 'starry_asset_card.dart';
 
-@UseCase(name: 'Empty', type: StarryAssetCard)
+@UseCase(path: '[Internal]/media', name: 'Empty', type: StarryAssetCard)
 Widget emptyStarryAssetCard(BuildContext context) {
   return Center(
     child: Padding(
@@ -21,7 +21,7 @@ Widget emptyStarryAssetCard(BuildContext context) {
   );
 }
 
-@UseCase(name: 'With media', type: StarryAssetCard)
+@UseCase(path: '[Internal]/media', name: 'With media', type: StarryAssetCard)
 Widget mediaStarryAssetCard(BuildContext context) {
   return Center(
     child: Padding(
