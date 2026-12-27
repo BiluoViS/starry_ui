@@ -40,6 +40,33 @@ Widget _host(
 );
 
 void main() {
+  testWidgets('Markdown and code share the ambient text selection color', (
+    tester,
+  ) async {
+    final highlight = StarryTokens.dark.semantic.infoBg;
+    await tester.pumpWidget(
+      _host(
+        DefaultSelectionStyle(
+          selectionColor: highlight,
+          child: Column(
+            children: [
+              StarryMarkdown(
+                document: StarryMarkdownDocument.parse('**paragraph**'),
+              ),
+              const StarryCodeBlock(code: 'statement'),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final text in ['paragraph', 'statement']) {
+      final rich = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .singleWhere((w) => w.text.toPlainText() == text);
+      expect(rich.selectionColor, highlight);
+    }
+  });
+
   test('Chinese and English keep a fallback chain on either side of emoji', () {
     for (final custom in [
       null,
