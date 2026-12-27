@@ -64,6 +64,8 @@ import 'package:starry_ui/src/inputs/starry_dropdown.usecase.dart'
     as _starry_ui_src_inputs_starry_dropdown_usecase;
 import 'package:starry_ui/src/inputs/starry_form.usecase.dart'
     as _starry_ui_src_inputs_starry_form_usecase;
+import 'package:starry_ui/src/inputs/starry_form_scope.usecase.dart'
+    as _starry_ui_src_inputs_starry_form_scope_usecase;
 import 'package:starry_ui/src/inputs/starry_number_field.usecase.dart'
     as _starry_ui_src_inputs_starry_number_field_usecase;
 import 'package:starry_ui/src/inputs/starry_search_input.usecase.dart'
@@ -991,6 +993,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_layout_starry_desktop_window_frame_usecase
                 .playgroundStarryDesktopWindowFrame,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryFormScope',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_inputs_starry_form_scope_usecase
+                .allVariantsStarryFormScope,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_inputs_starry_form_scope_usecase
+                .playgroundStarryFormScope,
           ),
         ],
       ),

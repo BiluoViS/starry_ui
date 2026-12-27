@@ -73,6 +73,7 @@ export 'src/interactions/starry_slidable_drawer.dart';
 export 'src/interactions/starry_swipe_action.dart';
 
 // Layout.
+export 'src/layout/starry_form_scope.dart';
 export 'src/layout/masonry_feed_metrics.dart';
 export 'src/layout/sliver_masonry_feed.dart';
 export 'src/layout/starry_ambient_background.dart';

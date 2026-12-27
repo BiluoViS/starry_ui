@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 
 /// Form lifecycle with validation that reveals and focuses the first error.
@@ -68,9 +69,11 @@ class StarryFormField<T> extends FormField<T> {
              children: [
                Text(
                  label,
-                 style: t.typography.labelLarge.textStyle.copyWith(
-                   color: t.semantic.textPrimary,
-                 ),
+                 style: StarryFormScope.of(state.context)
+                     ? state.context.starrySettings.fieldLabel
+                     : t.typography.labelLarge.textStyle.copyWith(
+                         color: t.semantic.textPrimary,
+                       ),
                ),
                SizedBox(height: t.spacing.s2),
                builder(state),
@@ -116,15 +119,21 @@ class StarryFormSection extends StatelessWidget {
   final String? description;
   final List<Widget> children;
 
-  /// Tighter spacing for related rows such as permission toggles.
-  /// Field editors retain the regular form rhythm by default.
+  /// In a form scope, compact children are contiguous rows with their own
+  /// touch targets. The group only inserts space after the heading; the
+  /// parent owns the gap between sections. Regular fields stay separated.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
+    final settings = StarryFormScope.of(context)
+        ? context.starrySettings
+        : null;
     return Padding(
-      padding: EdgeInsets.only(bottom: compact ? t.spacing.s3 : t.spacing.s6),
+      padding: settings != null
+          ? EdgeInsets.zero
+          : EdgeInsets.only(bottom: compact ? t.spacing.s3 : t.spacing.s6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -133,22 +142,31 @@ class StarryFormSection extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: t.typography.titleMedium.textStyle.copyWith(
-                color: t.semantic.textPrimary,
-              ),
+              style:
+                  settings?.sectionTitle ??
+                  t.typography.titleMedium.textStyle.copyWith(
+                    color: t.semantic.textPrimary,
+                  ),
             ),
           ),
           if (description != null) ...[
             SizedBox(height: t.spacing.s1),
             Text(
               description!,
-              style: t.typography.bodySmall.textStyle.copyWith(
-                color: t.semantic.textSecondary,
-              ),
+              style:
+                  settings?.helper ??
+                  t.typography.bodySmall.textStyle.copyWith(
+                    color: t.semantic.textSecondary,
+                  ),
             ),
           ],
-          for (final child in children) ...[
-            SizedBox(height: compact ? t.spacing.s2 : t.spacing.s4),
+          for (final (index, child) in children.indexed) ...[
+            if (settings == null)
+              SizedBox(height: compact ? t.spacing.s2 : t.spacing.s4)
+            else if (index == 0)
+              SizedBox(height: settings.labelGap)
+            else if (!compact)
+              SizedBox(height: settings.fieldGap),
             child,
           ],
         ],

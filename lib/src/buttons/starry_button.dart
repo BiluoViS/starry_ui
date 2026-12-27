@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 import '../components/starry_control_shell.dart';
 
@@ -102,7 +103,7 @@ class StarryButton extends StatefulWidget {
 
   /// Visual height of the button's capsule/rectangle, set only via
   /// [StarryButton.concentric]; the default constructor leaves it null so a
-  /// standalone button always renders at `controlMetrics.controlHeight` (48)
+  /// standalone button renders at `controlMetrics.controlHeight` (heightMd in forms)
   /// with a ≥48 [MaterialTapTargetSize.padded] tap target (AGENTS.md §1.5.6).
   /// A non-null (reduced) height comes exclusively from the concentric factory,
   /// which pairs it with [MaterialTapTargetSize.shrinkWrap] so the layout box
@@ -124,12 +125,15 @@ class _StarryButtonState extends State<StarryButton> {
     final s = t.semantic;
     final effectiveOnPressed = widget.loading ? null : widget.onPressed;
     final stacked = widget.layout == StarryButtonLayout.stacked;
+    final form =
+        !stacked && widget.height == null && StarryFormScope.of(context);
 
     // Resolve the visible capsule height once. When a concentric [height] is
     // passed it MUST render at exactly that value so the nested capsule stays
     // concentric (AGENTS.md §1.5.2); otherwise fall back to the token height.
     final double resolvedHeight =
-        widget.height ?? t.controlMetrics.controlHeight;
+        widget.height ??
+        (form ? t.controlMetrics.heightMd : t.controlMetrics.controlHeight);
 
     // Resolve the color pair per variant, all from semantic tokens.
     late final Color background;
@@ -259,9 +263,11 @@ class _StarryButtonState extends State<StarryButton> {
       ),
       textStyle: WidgetStateProperty.all(
         widget.textStyle ??
-            t.typography.labelLarge.textStyle.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            (form
+                ? context.starrySettings.actionLabel
+                : t.typography.labelLarge.textStyle.copyWith(
+                    fontWeight: FontWeight.w600,
+                  )),
       ),
       shape: WidgetStateProperty.all(
         widget.pill
