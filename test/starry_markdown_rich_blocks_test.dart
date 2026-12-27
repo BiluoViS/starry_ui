@@ -5,9 +5,12 @@ import 'package:flutter/cupertino.dart'
     show CupertinoLocalizations, DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/src/markdown/rich_blocks.dart';
 import 'package:starry_ui/src/theme/app_theme.dart';
+import 'package:starry_ui/starry_ui.dart'
+    show StarryMarkdown, StarryMarkdownDocument;
 
 const formula = r'\sum_{k=1}^{n} k = \frac{n(n+1)}{2}';
 const diagram = 'flowchart LR\nA[读取 Markdown] --> B[排版]\nB --> C[显示与复制]';
@@ -287,6 +290,87 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('操作未完成，请重试'), findsOneWidget);
       expect(find.textContaining('private host detail'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Markdown diagram menu keeps full hit targets and keyboard intent',
+    (t) async {
+      final calls = <(StarryMermaidAction, String, Uint8List?)>[];
+      final semantics = t.ensureSemantics();
+      try {
+        final sources = [diagram, 'sequenceDiagram\nA->>B: Hi'];
+        for (final (index, source) in sources.indexed) {
+          await mount(
+            t,
+            StarryMarkdown(
+              document: StarryMarkdownDocument.parse(
+                '\x60\x60\x60mermaid\n$source\n\x60\x60\x60',
+              ),
+              onDiagramAction: (action, text, bytes) async =>
+                  calls.add((action, text, bytes)),
+            ),
+            width: 260,
+            dark: index == 1,
+            locale: const Locale('en'),
+          );
+          await t.tap(find.byTooltip('More diagram actions'));
+          await t.pumpAndSettle();
+          final items = t
+              .widgetList<PopupMenuItem<StarryMermaidAction>>(
+                find.byType(PopupMenuItem<StarryMermaidAction>),
+              )
+              .toList();
+          expect(items.map((item) => item.value), StarryMermaidAction.values);
+          expect(items.map((item) => item.enabled), [
+            true,
+            index == 0,
+            index == 0,
+          ]);
+          for (final item in items) {
+            final finder = find.byWidget(item);
+            final ink = find.descendant(
+              of: finder,
+              matching: find.byType(InkWell),
+            );
+            final size = t.getSize(ink);
+            final rowSize = t.getSize(finder);
+            final action = item.value;
+            debugPrint('MERMAID-MENU $action: row=$rowSize hit=$size');
+            expect(rowSize.shortestSide, greaterThanOrEqualTo(48));
+            expect(size.shortestSide, greaterThanOrEqualTo(48));
+            final glyph = t.widget<Icon>(
+              find.descendant(of: finder, matching: find.byType(Icon)),
+            );
+            expect(glyph.size, 15);
+          }
+          final copy = find.text('Copy as code');
+          expect(find.bySemanticsLabel(RegExp('Copy as code')), findsWidgets);
+          if (index == 1) {
+            await t.tap(find.text('Download image'));
+            await t.pumpAndSettle();
+            expect(calls, hasLength(1));
+            expect(find.text('Copy as code'), findsOneWidget);
+          }
+          // Focus the first enabled entry by traversing the actual popup route.
+          for (
+            var attempt = 0;
+            attempt < 4 && !Focus.of(t.element(copy)).hasPrimaryFocus;
+            attempt++
+          ) {
+            await t.sendKeyEvent(LogicalKeyboardKey.tab);
+            await t.pumpAndSettle();
+          }
+          expect(Focus.of(t.element(copy)).hasPrimaryFocus, isTrue);
+          await t.sendKeyEvent(LogicalKeyboardKey.enter);
+          await t.pumpAndSettle();
+          expect(calls, hasLength(index + 1));
+          expect(calls.last, (StarryMermaidAction.copyCode, '$source\n', null));
+          expect(find.byType(PopupMenuItem<StarryMermaidAction>), findsNothing);
+          expect(t.takeException(), isNull);
+        }
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 }
