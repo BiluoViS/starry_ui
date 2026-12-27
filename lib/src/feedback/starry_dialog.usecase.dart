@@ -49,6 +49,35 @@ Widget allVariantsStarryDialog(BuildContext context) {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        StarryButton(
+          label: '宽版编辑表单',
+          onPressed: () => StarryDialog.show<void>(
+            context: context,
+            builder: (dialogContext) => StarryDialog.form(
+              wide: true,
+              title: '连接设置',
+              content: const StarryFormSection(
+                title: '基本信息',
+                children: [
+                  StarryTextField(label: '名称', helperText: '仅在本机显示'),
+                  StarryTextArea(
+                    label: '备注',
+                    maxLength: 200,
+                    showCounter: true,
+                  ),
+                ],
+              ),
+              actions: [
+                StarryDialogAction(
+                  label: '关闭',
+                  primary: true,
+                  onPressed: () => Navigator.pop(dialogContext),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: t.spacing.s4),
         for (final tone in StarryDialogTone.values) ...[
           StarryButton(
             label: '打开 ${tone.name} 弹窗',
@@ -65,6 +94,26 @@ Widget allVariantsStarryDialog(BuildContext context) {
           ),
           SizedBox(height: t.spacing.s4),
         ],
+        StarryButton(
+          label: '打开编辑表单',
+          onPressed: () => StarryDialog.show<void>(
+            context: context,
+            builder: (dialogContext) => StarryDialog.form(
+              title: '编辑设置',
+              content: const StarryFormSection(
+                title: '基础信息',
+                children: [StarryTextField(label: '名称')],
+              ),
+              actions: [
+                StarryDialogAction(
+                  label: '关闭',
+                  onPressed: () => Navigator.pop(dialogContext),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: t.spacing.s4),
         StarryButton(label: '打开四操作确认框', onPressed: () => _showChoices(context)),
         SizedBox(height: t.spacing.s4),
         StarryButton(

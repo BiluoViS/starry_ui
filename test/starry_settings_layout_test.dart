@@ -222,4 +222,93 @@ void main() {
     expect(find.bySemanticsLabel('Include'), findsOneWidget);
     expect(find.bySemanticsLabel('Standalone'), findsOneWidget);
   });
+  testWidgets('editor pins title and actions while scrolling long content', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: StarryDialog.form(
+            title: 'Editor',
+            content: Column(
+              children: List.generate(80, (i) => Text('Field $i')),
+            ),
+            actions: [
+              StarryDialogAction(
+                label: 'Save',
+                primary: true,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final shape =
+        tester.widget<Dialog>(find.byType(Dialog)).shape
+            as RoundedRectangleBorder;
+    expect(
+      shape.borderRadius,
+      BorderRadius.circular(StarryTokens.light.radius.xxl),
+    );
+    final button = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Save'),
+    );
+    expect(button.style!.shape!.resolve({}), isA<StadiumBorder>());
+    final title = tester.getCenter(find.text('Editor'));
+    final save = tester.getCenter(find.text('Save'));
+    await tester.drag(find.text('Field 2'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Editor')), title);
+    expect(tester.getCenter(find.text('Save')), save);
+    expect(tester.getCenter(find.text('Field 2')).dy, lessThan(title.dy));
+  });
+  testWidgets(
+    'form keyboard resize retains field focus and text with reachable footer',
+    (tester) async {
+      tester.view.physicalSize = const Size(620, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      var saves = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: StarryDialog.form(
+              title: 'Editor',
+              content: Column(
+                children: [
+                  StarryTextField(controller: controller, focusNode: focus),
+                  for (var i = 0; i < 30; i++) Text('Field: $i'),
+                ],
+              ),
+              actions: [
+                StarryDialogAction(
+                  label: 'Save',
+                  primary: true,
+                  onPressed: () => saves++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'Unfinished text');
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(controller.text, 'Unfinished text');
+      expect(focus.hasFocus, isTrue);
+      expect(find.text('Save').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      expect(saves, 1);
+    },
+  );
 }

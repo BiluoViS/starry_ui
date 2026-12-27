@@ -440,6 +440,21 @@ final directories = <_widgetbook.WidgetbookNode>[
     name: 'feedback',
     children: [
       _widgetbook.WidgetbookComponent(
+        name: 'StarryActionBar',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .actionBarExamples,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_settings_layout_usecase
+                .actionBarPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'StarryDialog',
         useCases: [
           _widgetbook.WidgetbookUseCase(

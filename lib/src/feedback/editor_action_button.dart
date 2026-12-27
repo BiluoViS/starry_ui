@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme/control_ink.dart';
 
+import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
 
 /// Shared accessible action for code feedback and dialog footers.
@@ -26,14 +28,11 @@ class StarryEditorActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
-    // Dark-theme errorStrong is a pale red; onError's white would not meet
-    // text contrast. The existing deep error surface provides readable ink.
-    final onDanger = Theme.of(context).brightness == Brightness.dark
-        ? s.errorBg
-        : s.onError;
     final foreground = primary
-        ? (destructive ? onDanger : s.onBrand)
-        : (destructive ? s.errorStrong : s.textSecondary);
+        ? (destructive ? s.onDanger : s.onBrand)
+        : (destructive
+              ? s.readableOn(s.errorStrong, s.surface)
+              : s.textSecondary);
     final background = primary
         ? (destructive ? s.errorStrong : s.brand)
         : Colors.transparent;
@@ -56,7 +55,11 @@ class StarryEditorActionButton extends StatelessWidget {
             vertical: t.spacing.s2,
           ),
         ),
-        textStyle: WidgetStatePropertyAll(t.typography.labelLarge.textStyle),
+        textStyle: WidgetStatePropertyAll(
+          StarryFormScope.of(context)
+              ? context.starrySettings.actionLabel
+              : t.typography.labelLarge.textStyle,
+        ),
         foregroundColor: WidgetStatePropertyAll(
           disabled && !loading ? s.textDisabled : foreground,
         ),
@@ -83,10 +86,12 @@ class StarryEditorActionButton extends StatelessWidget {
             width: t.controlMetrics.focusBorderWidth,
           ),
         ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(t.radius.md),
-          ),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+          StarryFormScope.of(context)
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(t.radius.md),
+                ),
         ),
       ),
       child: Row(
