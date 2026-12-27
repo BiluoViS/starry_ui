@@ -559,6 +559,11 @@ final directories = <_widgetbook.WidgetbookNode>[
         name: 'StarryLoadingIndicator',
         useCases: [
           _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_feedback_starry_loading_indicator_usecase
+                .loadingVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
             name: 'Default',
             builder: _starry_ui_src_feedback_starry_loading_indicator_usecase
                 .defaultStarryLoadingIndicator,

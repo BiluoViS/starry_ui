@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../theme/control_ink.dart';
+import '../interactions/starry_state_layer.dart';
+import '../feedback/starry_loading_indicator.dart';
+import '../foundations/ui_strings.dart';
 
 import '../layout/starry_form_scope.dart';
 import '../theme/starry_tokens.dart';
@@ -86,7 +90,7 @@ class StarryButton extends StatefulWidget {
   /// Whether the button renders as a stadium/pill (perfect semicircle ends,
   /// independent of height). Defaults to `true`: the brand button is a capsule,
   /// matching [StarryInputShell]'s `pill` shell so a trailing button caps a pill
-  /// input concentrically. Set to `false` for a `radius.md` rounded rectangle.
+  /// input concentrically. Set to `false` for a `radius.md` rectangle.
   final bool pill;
 
   /// When true the button plays the shared press-scale micro-interaction
@@ -103,7 +107,7 @@ class StarryButton extends StatefulWidget {
 
   /// Visual height of the button's capsule/rectangle, set only via
   /// [StarryButton.concentric]; the default constructor leaves it null so a
-  /// standalone button renders at `controlMetrics.controlHeight` (heightMd in forms)
+  /// standalone button renders at `controlHeight` (`heightMd` in forms)
   /// with a ≥48 [MaterialTapTargetSize.padded] tap target (AGENTS.md §1.5.6).
   /// A non-null (reduced) height comes exclusively from the concentric factory,
   /// which pairs it with [MaterialTapTargetSize.shrinkWrap] so the layout box
@@ -147,22 +151,23 @@ class _StarryButtonState extends State<StarryButton> {
         foreground = s.onBrand;
       case StarryButtonVariant.tonal:
         background = s.surfaceVariant;
-        foreground = s.brandStrong;
+        foreground = s.accentText;
       case StarryButtonVariant.text:
         background = Colors.transparent;
-        foreground = s.brandStrong;
+        foreground = s.accentText;
       case StarryButtonVariant.neutral:
         background = Colors.transparent;
         foreground = s.textSecondary;
       case StarryButtonVariant.destructive:
-        background = s.error;
-        foreground = s.onError;
+        background = s.errorStrong;
+        foreground = s.onDanger;
     }
 
     final Widget content = widget.loading
-        ? SizedBox.square(
-            dimension: t.controlMetrics.iconLg,
-            child: CircularProgressIndicator(
+        ? ExcludeSemantics(
+            child: StarryLoadingIndicator(
+              inline: true,
+              size: t.controlMetrics.iconLg,
               strokeWidth: t.controlMetrics.borderThick,
               color: foreground,
             ),
@@ -198,7 +203,7 @@ class _StarryButtonState extends State<StarryButton> {
 
     final style = ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) {
+        if (!widget.loading && states.contains(WidgetState.disabled)) {
           return widget.variant == StarryButtonVariant.text ||
                   widget.variant == StarryButtonVariant.tonal ||
                   widget.variant == StarryButtonVariant.neutral
@@ -208,10 +213,20 @@ class _StarryButtonState extends State<StarryButton> {
         return background;
       }),
       foregroundColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return s.textDisabled;
+        if (!widget.loading && states.contains(WidgetState.disabled)) {
+          return s.textDisabled;
+        }
         return foreground;
       }),
-      overlayColor: WidgetStateProperty.all(Colors.transparent),
+      overlayColor: StarryStateLayer.overlayColor(t, base: foreground),
+      side: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(
+                color: s.textPrimary,
+                width: t.controlMetrics.focusBorderWidth,
+              )
+            : BorderSide.none,
+      ),
       elevation: WidgetStateProperty.all(0),
       // Height policy depends on [layout]:
       //   • inline: pin the *visible* capsule to exactly [resolvedHeight]
@@ -282,7 +297,7 @@ class _StarryButtonState extends State<StarryButton> {
       button: true,
       label: widget.label,
       enabled: effectiveOnPressed != null,
-      value: widget.loading ? 'Loading' : null,
+      value: widget.loading ? UiStrings.of(context).loading : null,
       child: TextButton(
         onPressed: effectiveOnPressed,
         style: style,

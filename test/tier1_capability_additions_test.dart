@@ -127,7 +127,7 @@ void main() {
       );
     });
 
-    testWidgets('enabled destructive uses semantic.error / onError', (
+    testWidgets('enabled destructive uses semantic.errorStrong / onError', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -141,7 +141,10 @@ void main() {
       );
       final t = _tokens(tester, find.byType(StarryButton));
       final style = tester.widget<TextButton>(find.byType(TextButton)).style!;
-      expect(style.backgroundColor!.resolve(<WidgetState>{}), t.semantic.error);
+      expect(
+        style.backgroundColor!.resolve(<WidgetState>{}),
+        t.semantic.errorStrong,
+      );
       expect(
         style.foregroundColor!.resolve(<WidgetState>{}),
         t.semantic.onError,
@@ -336,5 +339,123 @@ void main() {
       expect(metrics.glowAlpha, 0.5);
       expect(metrics.steps, isNotEmpty);
     });
+  });
+  testWidgets(
+    'busy buttons retain enabled ink, reject repeats and respect reduced motion',
+    (tester) async {
+      var pressed = 0;
+      double ratio(Color a, Color b) {
+        final x = a.computeLuminance();
+        final y = b.computeLuminance();
+        return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+      }
+
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        final brightness = theme.brightness;
+        final semantic = theme.extension<StarryTokens>()!.semantic;
+        for (final variant in StarryButtonVariant.values) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: Center(
+                  child: StarryButton(
+                    label: 'Save',
+                    variant: variant,
+                    onPressed: () => pressed++,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final idle = tester
+              .widget<TextButton>(find.byType(TextButton))
+              .style!;
+          final ink = idle.foregroundColor!.resolve({})!;
+          final fill = idle.backgroundColor!.resolve({})!;
+          final painted = fill == Colors.transparent
+              ? semantic.background
+              : fill;
+          expect(
+            ratio(ink, painted),
+            greaterThanOrEqualTo(4.5),
+            reason: '$variant in $brightness',
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: MediaQuery(
+                  data: const MediaQueryData(disableAnimations: true),
+                  child: Center(
+                    child: StarryButton(
+                      label: 'Save',
+                      variant: variant,
+                      loading: true,
+                      onPressed: () => pressed++,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final button = tester.widget<TextButton>(find.byType(TextButton));
+          expect(button.onPressed, isNull);
+          expect(
+            button.style!.foregroundColor!.resolve({WidgetState.disabled}),
+            ink,
+          );
+          expect(
+            button.style!.backgroundColor!.resolve({WidgetState.disabled}),
+            fill,
+          );
+          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
+          await tester.tap(find.byType(TextButton), warnIfMissed: false);
+        }
+      }
+      expect(pressed, 0);
+    },
+  );
+
+  testWidgets('inline progress reports value without taking a row over', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(
+          body: Row(
+            children: [
+              StarryLoadingIndicator(
+                inline: true,
+                size: 20,
+                value: .6,
+                semanticLabel: 'Uploading',
+              ),
+              Text('Other'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(StarryLoadingIndicator)),
+      const Size(20, 20),
+    );
+    expect(find.text('Other'), findsOneWidget);
+    expect(find.bySemanticsLabel('Uploading'), findsOneWidget);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          )
+          .semanticsValue,
+      '60%',
+    );
+    semanticsHandle.dispose();
   });
 }
