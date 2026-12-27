@@ -32,7 +32,21 @@ class StarrySwitch extends StatefulWidget {
     this.label,
     this.size = StarrySwitchSize.standard,
     this.focusNode,
-  });
+  }) : _indicatorEnabled = null;
+
+  /// Compact visual for a toggle row. The parent owns the entire hit target,
+  /// keyboard interaction, focus ring and accessibility state.
+  const StarrySwitch.indicator({
+    required this.value,
+    required bool enabled,
+    super.key,
+  }) : _indicatorEnabled = enabled,
+       onChanged = null,
+       label = null,
+       size = StarrySwitchSize.compact,
+       focusNode = null;
+
+  final bool? _indicatorEnabled;
 
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -60,24 +74,33 @@ class _StarrySwitchState extends State<StarrySwitch> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(_handleFocusChange);
+    if (widget._indicatorEnabled == null) {
+      _focusNode.addListener(_handleFocusChange);
+    }
   }
 
   @override
   void didUpdateWidget(StarrySwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusNode != widget.focusNode) {
+    final wasIndicator = oldWidget._indicatorEnabled != null;
+    final isIndicator = widget._indicatorEnabled != null;
+    if (oldWidget.focusNode != widget.focusNode ||
+        wasIndicator != isIndicator) {
       (oldWidget.focusNode ?? _internalNode)?.removeListener(
         _handleFocusChange,
       );
-      _focusNode.addListener(_handleFocusChange);
-      _handleFocusChange();
+      if (isIndicator) {
+        _focused = false;
+      } else {
+        _focusNode.addListener(_handleFocusChange);
+        _handleFocusChange();
+      }
     }
   }
 
   @override
   void dispose() {
-    _focusNode.removeListener(_handleFocusChange);
+    (widget.focusNode ?? _internalNode)?.removeListener(_handleFocusChange);
     _internalNode?.dispose();
     super.dispose();
   }
@@ -102,14 +125,19 @@ class _StarrySwitchState extends State<StarrySwitch> {
     }
   }
 
+  // Material derives its enabled colors from the presence of a callback.
+  // The indicator cannot receive input; its row handles the actual change.
+  static void _displayEnabled(bool _) {}
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
+    final indicator = widget._indicatorEnabled;
     final control = Switch(
       value: widget.value,
-      onChanged: widget.onChanged,
-      focusNode: _focusNode,
+      onChanged: indicator == true ? _displayEnabled : widget.onChanged,
+      focusNode: indicator == null ? _focusNode : null,
       activeThumbColor: s.onBrand,
       activeTrackColor: s.brand,
       inactiveThumbColor: s.onBrand,
@@ -118,6 +146,31 @@ class _StarrySwitchState extends State<StarrySwitch> {
         (states) => widget.value ? s.brand : s.border,
       ),
     );
+
+    if (indicator != null) {
+      // Fit the native switch into the compact height without including the
+      // standalone focus ring or imposing the native width on the row.
+      return SizedBox.square(
+        dimension: t.controlMetrics.minTouchTarget,
+        child: ExcludeSemantics(
+          child: ExcludeFocus(
+            child: IgnorePointer(
+              child: Center(
+                child: SizedBox(
+                  height: t.controlMetrics.heightSm,
+                  child: FittedBox(
+                    child: SizedBox(
+                      height: t.controlMetrics.controlHeight,
+                      child: control,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     // Unified focus ring: a stadium border whose width is constant and whose
     // color toggles to `semantic.brand` when focused, so it never shifts
