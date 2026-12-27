@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
+import 'package:starry_ui/src/text/starry_emoji_text.dart';
 
 Widget _host(
   Widget child, {
@@ -38,6 +40,70 @@ Widget _host(
 );
 
 void main() {
+  test('Chinese and English keep a fallback chain on either side of emoji', () {
+    for (final custom in [
+      null,
+      const ['CustomCjk'],
+    ]) {
+      final span =
+          buildStarryEmojiAwareSpan(
+                '中文🌙English',
+                baseStyle: TextStyle(fontFamilyFallback: custom),
+                textFontFamily: 'Inter',
+                emojiFontFamily: 'Twemoji',
+              )
+              as TextSpan;
+      expect(span.toPlainText(), '中文🌙English');
+      expect(span.children, hasLength(3));
+      for (final run in span.children!.cast<TextSpan>()) {
+        final emoji = run.text == '🌙';
+        expect(run.style!.fontFamily, emoji ? 'Twemoji' : 'Inter');
+        expect(
+          run.style!.fontFamilyFallback,
+          emoji
+              ? isEmpty
+              : equals(custom ?? StarryTypography.fontFamilyFallback),
+        );
+      }
+    }
+  });
+  testWidgets('a link recognizer survives text and emoji run splitting', (
+    tester,
+  ) async {
+    var taps = 0;
+    final recognition = TapGestureRecognizer()..onTap = () => taps++;
+    addTearDown(recognition.dispose);
+    const source = '中🌙A';
+    await tester.pumpWidget(
+      _host(
+        Text.rich(
+          buildStarryEmojiAwareSpan(
+            source,
+            baseStyle: const TextStyle(fontSize: 18),
+            textFontFamily: 'Inter',
+            emojiFontFamily: 'Twemoji',
+            recognizer: recognition,
+          ),
+        ),
+      ),
+    );
+    final region = find.byWidgetPredicate(
+      (w) => w is RichText && w.text.toPlainText() == source,
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(region);
+    for (final (start, end) in [(0, 1), (1, 3), (3, 4)]) {
+      final box = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: start, extentOffset: end),
+          )
+          .single
+          .toRect();
+      await tester.tapAt(paragraph.localToGlobal(box.center));
+      await tester.pump();
+    }
+    expect(taps, 3);
+  });
+
   testWidgets('one activation and one tab stop per checkbox row', (
     tester,
   ) async {

@@ -1,4 +1,5 @@
 import 'package:emoji_regex/emoji_regex.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
@@ -64,13 +65,14 @@ class StarryEmojiText extends StatelessWidget {
 }
 
 /// Builds an [InlineSpan] that routes emoji runs to [emojiFontFamily] and all
-/// other runs to [textFontFamily]. Both families disable the ambient fallback
-/// chain so each run resolves to exactly the requested font.
+/// other runs to [textFontFamily]. Only emoji runs suppress fallback. Text keeps
+/// the supplied font chain so mixed Latin and CJK text remains readable.
 InlineSpan buildStarryEmojiAwareSpan(
   String text, {
   required TextStyle baseStyle,
   required String textFontFamily,
   required String emojiFontFamily,
+  GestureRecognizer? recognizer,
 }) {
   final reg = emojiRegex();
   final spans = <InlineSpan>[];
@@ -78,9 +80,11 @@ InlineSpan buildStarryEmojiAwareSpan(
 
   TextSpan textRun(String value) => TextSpan(
     text: value,
+    recognizer: recognizer,
     style: baseStyle.copyWith(
       fontFamily: textFontFamily,
-      fontFamilyFallback: const <String>[],
+      fontFamilyFallback:
+          baseStyle.fontFamilyFallback ?? StarryTypography.fontFamilyFallback,
     ),
   );
 
@@ -91,6 +95,7 @@ InlineSpan buildStarryEmojiAwareSpan(
     spans.add(
       TextSpan(
         text: match.group(0),
+        recognizer: recognizer,
         style: baseStyle.copyWith(
           fontFamily: emojiFontFamily,
           fontFamilyFallback: const <String>[],
