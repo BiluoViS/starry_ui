@@ -92,6 +92,8 @@ import 'package:starry_ui/src/inputs/starry_textarea.usecase.dart'
     as _starry_ui_src_inputs_starry_textarea_usecase;
 import 'package:starry_ui/src/interactions/starry_press_scale.usecase.dart'
     as _starry_ui_src_interactions_starry_press_scale_usecase;
+import 'package:starry_ui/src/interactions/starry_selectable_slidable_card.usecase.dart'
+    as _starry_ui_src_interactions_starry_selectable_slidable_card_usecase;
 import 'package:starry_ui/src/interactions/starry_selected_highlight.usecase.dart'
     as _starry_ui_src_interactions_starry_selected_highlight_usecase;
 import 'package:starry_ui/src/interactions/starry_slidable_drawer.usecase.dart'
@@ -1041,6 +1043,23 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Default',
             builder: _starry_ui_src_interactions_starry_press_scale_usecase
                 .defaultStarryPressScale,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarrySelectableSlidableCard',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder:
+                _starry_ui_src_interactions_starry_selectable_slidable_card_usecase
+                    .starrySelectableSlidableCardVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder:
+                _starry_ui_src_interactions_starry_selectable_slidable_card_usecase
+                    .starrySelectableSlidableCardPlayground,
           ),
         ],
       ),

@@ -75,6 +75,122 @@ void main() {
       },
     );
 
+    testWidgets(
+      'compact drawer keeps the full action hit target at large text scale',
+      (tester) async {
+        var calls = 0;
+        await tester.pumpWidget(
+          _host(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: SizedBox(
+                width: 68,
+                height: 48,
+                child: StarrySlidableDrawer(
+                  actions: _actions(tokens, onDelete: () => calls++),
+                  child: const ColoredBox(
+                    color: Colors.transparent,
+                    key: Key('body'),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+        await tester.drag(find.byKey(const Key('body')), const Offset(-100, 0));
+        await tester.pumpAndSettle();
+        final action = find.bySemanticsLabel('删除');
+        expect(tester.getSize(action), const Size(64, 48));
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'revoking actions while open restores the whole row without dispatch',
+      (tester) async {
+        var calls = 0;
+        late StateSetter rebuild;
+        var enabled = true;
+        final body = find.byKey(const Key('live-body'));
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (context, update) {
+                rebuild = update;
+                return SizedBox(
+                  width: 260,
+                  height: 52,
+                  child: StarrySlidableDrawer(
+                    actions: enabled
+                        ? _actions(tokens, onDelete: () => calls++)
+                        : [],
+                    child: const ColoredBox(
+                      color: Colors.transparent,
+                      key: Key('live-body'),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        final closed = tester.getRect(body);
+        await tester.drag(body, const Offset(-120, 0));
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('删除'), findsOneWidget);
+        rebuild(() => enabled = false);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+        expect(tester.getRect(body), closed);
+        expect(calls, 0);
+      },
+    );
+    testWidgets(
+      'revoking a closing action cannot dispatch its stale callback',
+      (tester) async {
+        var calls = 0;
+        late StateSetter rebuild;
+        var enabled = true;
+        final body = find.byKey(const Key('pending-body'));
+        final initial = _actions(tokens, onDelete: () => calls++);
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (context, update) {
+                rebuild = update;
+                return SizedBox(
+                  width: 260,
+                  height: 52,
+                  child: StarrySlidableDrawer(
+                    actions: enabled ? initial : _actions(tokens),
+                    child: const ColoredBox(
+                      color: Colors.transparent,
+                      key: Key('pending-body'),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        final closed = tester.getRect(body);
+        await tester.drag(body, const Offset(-120, 0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('删除'));
+        rebuild(() => enabled = false);
+        await tester.pumpAndSettle();
+        expect(calls, 0);
+        expect(tester.getRect(body), closed);
+        expect(find.bySemanticsLabel('删除'), findsNothing);
+      },
+    );
     testWidgets('no actions disables swipe (action never appears)', (
       tester,
     ) async {

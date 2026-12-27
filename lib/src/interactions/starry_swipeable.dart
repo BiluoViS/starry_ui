@@ -64,6 +64,7 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   late final AnimationController _controller;
   late Animation<double> _animation;
   double _dragExtent = 0;
+  StarrySwipeAction? _pendingAction;
 
   double get _maxDrag => widget.actions.length * widget.actionWidth;
   bool get _isSwipeEnabled => widget.actions.isNotEmpty;
@@ -81,13 +82,28 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   }
 
   @override
+  void didUpdateWidget(StarrySwipeable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final pending = _pendingAction;
+    final revoked = pending != null && !widget.actions.contains(pending);
+    final extentChanged =
+        oldWidget.actions.length * oldWidget.actionWidth != _maxDrag;
+    if (!revoked && !extentChanged) return;
+    // A live action change invalidates an in-flight close and dispatch.
+    _controller.stop();
+    _pendingAction = null;
+    _dragExtent = revoked ? 0 : _dragExtent.clamp(-_maxDrag, 0.0);
+    _animation = AlwaysStoppedAnimation<double>(_dragExtent);
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
-    if (!_isSwipeEnabled) {
+    if (!_isSwipeEnabled || _pendingAction != null) {
       return;
     }
     setState(() {
@@ -103,7 +119,7 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    if (!_isSwipeEnabled) {
+    if (!_isSwipeEnabled || _pendingAction != null) {
       return;
     }
     final shouldOpen =
@@ -121,12 +137,18 @@ class _StarrySwipeableState extends State<StarrySwipeable>
     _controller.forward(from: 0);
   }
 
-  void _closeAndAction(VoidCallback action) {
+  void _closeAndAction(StarrySwipeAction action) {
+    if (_pendingAction != null || !widget.actions.contains(action)) return;
+    _pendingAction = action;
     _animation = Tween<double>(
       begin: _dragExtent,
       end: 0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _controller.forward(from: 0).then((_) => action());
+    _controller.forward(from: 0).then((_) {
+      if (!mounted || !identical(_pendingAction, action)) return;
+      _pendingAction = null;
+      if (widget.actions.contains(action)) action.onTap();
+    });
   }
 
   @override
@@ -135,7 +157,9 @@ class _StarrySwipeableState extends State<StarrySwipeable>
 
     // Swipe settle animation uses the medium motion token. Set here (rather
     // than in initState) so it resolves from the active theme's tokens.
-    _controller.duration = t.motion.durationMedium;
+    _controller.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : t.motion.durationMedium;
 
     final resolvedRadius =
         widget.borderRadius ?? BorderRadius.circular(t.radius.lg);
@@ -154,8 +178,12 @@ class _StarrySwipeableState extends State<StarrySwipeable>
 
     final stack = Stack(
       children: <Widget>[
-        if (_isSwipeEnabled)
-          Positioned.fill(
+        if (_isSwipeEnabled && _dragExtent < 0)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: _maxDrag,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,37 +208,66 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   Widget _buildAction(BuildContext context, StarrySwipeAction action) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final block = Container(
-      width: widget.actionWidth,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: action.backgroundColor,
         borderRadius: widget.actionBorderRadius,
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Icon(
-            action.icon,
-            color: action.foregroundColor,
-            size: t.controlMetrics.iconLg,
-          ),
-          SizedBox(height: t.spacing.s1 / 2),
-          Text(
-            action.label,
-            textAlign: TextAlign.center,
-            style: t.typography.labelSmall.textStyle.copyWith(
-              color: action.foregroundColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final label = t.typography.labelSmall.textStyle;
+          final lineHeight =
+              MediaQuery.textScalerOf(context).scale(label.fontSize!) *
+              (label.height ?? 1);
+          final showLabel =
+              bounds.maxHeight >=
+              t.controlMetrics.iconLg + t.spacing.s1 + lineHeight;
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Icon(
+                  action.icon,
+                  color: action.foregroundColor,
+                  size: t.controlMetrics.iconLg,
+                ),
+              ),
+              if (showLabel) ...[
+                SizedBox(height: t.spacing.s1),
+                Text(
+                  action.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: label.copyWith(
+                    color: action.foregroundColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
-    return GestureDetector(
-      onTap: () => _closeAndAction(action.onTap),
-      child: widget.actionPadding == null
-          ? block
-          : Padding(padding: widget.actionPadding!, child: block),
+    return SizedBox(
+      width: widget.actionWidth,
+      child: Semantics(
+        button: true,
+        label: action.label,
+        excludeSemantics: true,
+        onTap: () => _closeAndAction(action),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _closeAndAction(action),
+            child: Padding(
+              padding: widget.actionPadding ?? EdgeInsets.zero,
+              child: block,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

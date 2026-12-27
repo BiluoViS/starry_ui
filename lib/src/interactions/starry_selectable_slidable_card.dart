@@ -82,7 +82,15 @@ class StarrySelectableSlidableCard extends StatelessWidget {
       actions: actions,
       borderRadius: radius,
       backgroundColor: backgroundColor,
-      child: card,
+      child: Semantics(
+        selected: selected,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: t.controlMetrics.minTouchTarget,
+          ),
+          child: card,
+        ),
+      ),
     );
   }
 }
