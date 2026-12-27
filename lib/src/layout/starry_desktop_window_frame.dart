@@ -73,6 +73,14 @@ class StarryDesktopWindowFrame extends StatelessWidget {
   static double titleBarHeight(StarryTokens tokens) =>
       tokens.controlMetrics.heightLg;
 
+  /// DWM blends the outer corners against this same caption surface.
+  static Color windowsCaptionColor(
+    StarryTokens tokens,
+    StarryWindowVisualState state,
+  ) => state == StarryWindowVisualState.normal
+      ? tokens.semantic.backgroundTertiary
+      : tokens.semantic.background;
+
   final StarryDesktopPlatform platform;
   final StarryWindowVisualState visualState;
   final bool isFocused;
@@ -99,7 +107,71 @@ class StarryDesktopWindowFrame extends StatelessWidget {
     }
 
     final tokens = Theme.of(context).extension<StarryTokens>()!;
+    final titleBar = _DesktopTitleBar(
+      platform: platform,
+      visualState: visualState,
+      isFocused: isFocused,
+      labels: labels,
+      onMinimize: onMinimize,
+      onToggleMaximize: onToggleMaximize,
+      onClose: onClose,
+      dragAreaBuilder: dragAreaBuilder,
+      title: title,
+      leading: leading,
+      actions: actions,
+    );
     final isNormal = visualState == StarryWindowVisualState.normal;
+    final inset = tokens.spacing.s2;
+    final contentRadius = BorderRadius.circular(tokens.radius.xs);
+    final contentBorder = Border.all(
+      color: tokens.semantic.border,
+      width: tokens.controlMetrics.borderThin,
+    );
+    if (platform == StarryDesktopPlatform.windows) {
+      // DWM owns the outer edge and corners. Inset only the page so the native
+      // caption hit rectangles stay aligned in both window states.
+      final gutter = isNormal ? inset : tokens.spacing.s0;
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: ColoredBox(
+          key: frameKey,
+          color: windowsCaptionColor(tokens, visualState),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              titleBar,
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: gutter,
+                    right: gutter,
+                    bottom: gutter,
+                  ),
+                  child: DecoratedBox(
+                    key: contentKey,
+                    position: DecorationPosition.foreground,
+                    decoration: isNormal
+                        ? BoxDecoration(
+                            borderRadius: contentRadius,
+                            border: contentBorder,
+                          )
+                        : const BoxDecoration(),
+                    child: ClipRRect(
+                      borderRadius: isNormal
+                          ? contentRadius
+                          : BorderRadius.zero,
+                      clipBehavior: isNormal ? Clip.antiAlias : Clip.hardEdge,
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     // Kept close to the OS corner rounding. The compositor rounds the window
     // itself, so a larger radius here would cut a second, tighter arc inside
     // that one and expose the transparent window background as a nick at each
@@ -113,23 +185,14 @@ class StarryDesktopWindowFrame extends StatelessWidget {
     // frame, not the first row of the app. The app is inset on all four sides
     // and clipped to its own smaller radius, so it reads as a picture inside a
     // mat rather than a pane bolted under a strip.
-    final inset = tokens.spacing.s2;
-    final contentRadius = tokens.radius.xs;
-
     final content = DecoratedBox(
       key: contentKey,
       decoration: BoxDecoration(
         color: tokens.semantic.surface,
-        borderRadius: BorderRadius.circular(contentRadius),
-        border: Border.all(
-          color: tokens.semantic.border,
-          width: tokens.controlMetrics.borderThin,
-        ),
+        borderRadius: contentRadius,
+        border: contentBorder,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(contentRadius),
-        child: child,
-      ),
+      child: ClipRRect(borderRadius: contentRadius, child: child),
     );
 
     // `foregroundDecoration` carries the border deliberately: the clipped
@@ -168,22 +231,7 @@ class StarryDesktopWindowFrame extends StatelessWidget {
           color: tokens.semantic.backgroundTertiary,
           child: Column(
             children: <Widget>[
-              SizedBox(
-                height: titleBarHeight(tokens),
-                child: _DesktopTitleBar(
-                  platform: platform,
-                  visualState: visualState,
-                  isFocused: isFocused,
-                  labels: labels,
-                  onMinimize: onMinimize,
-                  onToggleMaximize: onToggleMaximize,
-                  onClose: onClose,
-                  dragAreaBuilder: dragAreaBuilder,
-                  title: title,
-                  leading: leading,
-                  actions: actions,
-                ),
-              ),
+              titleBar,
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
@@ -266,7 +314,7 @@ class _DesktopTitleBar extends StatelessWidget {
     };
 
     final nativeControls = Padding(
-      // Keeps the controls off the rounded outer edge of the surround.
+      // The Windows runner uses this edge inset for its native hit test.
       padding: EdgeInsets.symmetric(horizontal: tokens.spacing.s1),
       child: Row(mainAxisSize: MainAxisSize.min, children: controls),
     );
@@ -299,8 +347,7 @@ class _DesktopTitleBar extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          // No fill and no bottom divider: the strip is part of the continuous
-          // surround, so painting either would visually cut the frame in two.
+          // The frame supplies the background across the entire title bar.
           dragAreaBuilder(
             context,
             Center(
