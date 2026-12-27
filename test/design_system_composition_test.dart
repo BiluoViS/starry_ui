@@ -1,0 +1,252 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:starry_ui/starry_ui.dart';
+
+Widget _host(
+  Widget child, {
+  double width = 350,
+  double height = 540,
+  double scale = 1,
+  bool dark = false,
+  String language = 'en',
+}) => MaterialApp(
+  theme: dark ? AppTheme.dark() : AppTheme.light(),
+  home: Scaffold(
+    body: Builder(
+      builder: (context) => Localizations.override(
+        context: context,
+        locale: Locale(language),
+        child: MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: Center(
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Center(child: child),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('one activation and one tab stop per checkbox row', (
+    tester,
+  ) async {
+    final events = <String>[];
+    await tester.pumpWidget(
+      _host(
+        Column(
+          children: [
+            StarrySettingsTile.checkbox(
+              title: 'Include',
+              subtitle: 'Applies on save',
+              value: false,
+              onChanged: (v) => events.add('row:$v'),
+            ),
+            StarrySettingsTile.checkbox(
+              title: 'Locked',
+              value: true,
+              enabled: false,
+              onChanged: (_) => events.add('locked'),
+            ),
+            StarryCheckbox(
+              value: false,
+              onChanged: (_) => events.add('standalone'),
+              semanticLabel: 'Next',
+            ),
+          ],
+        ),
+      ),
+    );
+    final row = find.bySemanticsLabel('Include');
+    expect(row, findsOneWidget);
+    expect(
+      tester.getSemantics(row).flagsCollection.isChecked,
+      ui.CheckedState.isFalse,
+    );
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Locked'))
+          .flagsCollection
+          .isEnabled,
+      ui.Tristate.isFalse,
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+    }
+    expect(events, ['row:true', 'standalone']);
+    await tester.tap(find.text('Include'));
+    await tester.tapAt(tester.getCenter(find.byType(Checkbox).first));
+    await tester.tap(find.text('Locked'));
+    expect(events, ['row:true', 'standalone', 'row:true', 'row:true']);
+  });
+  for (final tone in StarryNoticeTone.values) {
+    testWidgets(
+      'notice $tone wraps below the message and only announces on request',
+      (tester) async {
+        var taps = 0;
+        for (final announce in [false, true]) {
+          await tester.pumpWidget(
+            _host(
+              StarryInlineNotice(
+                title: 'Status',
+                message: 'Check the connection and retry.',
+                tone: tone,
+                announce: announce,
+                action: StarryTextButton(
+                  label: 'Retry',
+                  onPressed: () => taps++,
+                ),
+              ),
+              width: 240,
+              scale: 1.5,
+            ),
+          );
+          final title = find.text('Status');
+          expect(
+            tester.getSemantics(title).flagsCollection.isLiveRegion,
+            announce,
+          );
+          expect(
+            tester.getTopLeft(find.text('Retry')).dy,
+            greaterThan(
+              tester
+                  .getBottomLeft(find.text('Check the connection and retry.'))
+                  .dy,
+            ),
+          );
+          await tester.tap(find.text('Retry'));
+          await tester.pumpAndSettle();
+        }
+        expect(taps, 2);
+      },
+    );
+  }
+  for (final size in [const Size(292, 240), const Size(720, 520)]) {
+    testWidgets(
+      'picker $size keeps search, selection and actions while results scroll',
+      (tester) async {
+        var builds = 0;
+        await tester.pumpWidget(
+          _host(
+            StarrySelectionPanel(
+              header: const Text(
+                'Choose\nFilter by category\nSelected entries',
+              ),
+              search: const StarrySearchInput(hint: 'Search'),
+              feedback: const StarryInlineNotice(message: 'Local only'),
+              results: ListView.builder(
+                itemCount: 1000,
+                itemBuilder: (_, i) {
+                  builds++;
+                  return SizedBox(height: 48, child: Text('Entry $i'));
+                },
+              ),
+              footer: StarryActionBar(
+                actions: [
+                  StarryDialogAction(
+                    label: 'Apply',
+                    primary: true,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+            width: size.width,
+            height: size.height,
+            scale: 1.4,
+          ),
+        );
+        expect(builds, lessThan(35));
+        final search = find.byType(EditableText);
+        final shell = find.byType(StarrySearchInput);
+        final pos = tester.getRect(shell);
+        final action = tester.getCenter(find.text('Apply'));
+        expect(search.hitTestable(), findsOneWidget);
+        expect(find.text('Apply').hitTestable(), findsOneWidget);
+        await tester.enterText(search, 'foo');
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -390));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(shell), pos);
+        expect(tester.getCenter(find.text('Apply')), action);
+        expect(tester.widget<EditableText>(search).controller.text, 'foo');
+        expect(find.text('Entry 0').hitTestable(), findsNothing);
+        expect(builds, lessThan(60));
+      },
+    );
+  }
+  testWidgets('settings viewport limits width and owns no extra scrollable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        StarrySettingsLayout.viewport(
+          builder: (context, insets) {
+            expect(StarryFormScope.of(context), isTrue);
+            return ListView.builder(
+              padding: insets,
+              itemCount: 200,
+              itemBuilder: (_, i) => StarrySettingsTile(title: 'Row $i'),
+            );
+          },
+        ),
+        width: 1200,
+      ),
+    );
+    expect(find.byType(Scrollable), findsOneWidget);
+    expect(tester.getSize(find.byType(StarrySettingsTile).first).width, 840);
+    expect(find.text('Row 199'), findsNothing);
+  });
+  testWidgets('wide form keeps footer out of the scrolling body', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 460);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final wide in [false, true]) {
+      await tester.pumpWidget(
+        _host(
+          StarryDialog.form(
+            wide: wide,
+            title: 'Editor',
+            content: Column(
+              children: [
+                for (int i = 0; i < 40; i++)
+                  StarrySettingsTile(title: 'Option $i'),
+              ],
+            ),
+            actions: [
+              StarryDialogAction(
+                label: 'Save',
+                primary: true,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          width: 1100,
+        ),
+      );
+      expect(tester.getSize(find.byType(Divider)).width, wide ? 840 : 600);
+      final save = tester.getCenter(find.text('Save'));
+      await tester.drag(find.text('Option 2'), const Offset(0, -160));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(find.text('Save')), save);
+      expect(find.text('Editor').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+}

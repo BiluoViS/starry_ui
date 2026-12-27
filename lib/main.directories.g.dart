@@ -120,6 +120,8 @@ import 'package:starry_ui/src/layout/starry_pane_divider.usecase.dart'
     as _starry_ui_src_layout_starry_pane_divider_usecase;
 import 'package:starry_ui/src/layout/starry_section_header.usecase.dart'
     as _starry_ui_src_layout_starry_section_header_usecase;
+import 'package:starry_ui/src/layout/starry_selection_panel.usecase.dart'
+    as _starry_ui_src_layout_starry_selection_panel_usecase;
 import 'package:starry_ui/src/layout/starry_settings_layout.usecase.dart'
     as _starry_ui_src_layout_starry_settings_layout_usecase;
 import 'package:starry_ui/src/layout/starry_settings_tile.usecase.dart'
@@ -1274,6 +1276,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'With child',
             builder: _starry_ui_src_layout_starry_section_header_usecase
                 .childStarrySectionHeader,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarrySelectionPanel',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_selection_panel_usecase
+                .selectionVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_selection_panel_usecase
+                .selectionPlayground,
           ),
         ],
       ),
