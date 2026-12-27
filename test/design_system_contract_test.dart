@@ -208,6 +208,127 @@ void main() {
       }
     }
   }
+  for (final count in [3, 100]) {
+    testWidgets('keyboard list $count', (tester) async {
+      var calls = 0;
+      String? chosen;
+      final items = List.generate(
+        count,
+        (i) => StarryActionItem(
+          id: 'id$i',
+          title: 'Item $i',
+          leadingBuilder: (_) {
+            calls++;
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            height: 156,
+            child: StarryActionList(
+              showFilter: false,
+              items: items,
+              onItemSelected: (v) => chosen = v.id,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final init = calls;
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      final found = find
+          .text('Item ${count - 1}')
+          .hitTestable()
+          .evaluate()
+          .length;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(found, 1);
+      expect(chosen, 'id${count - 1}');
+      if (count > 3) {
+        expect(scroll.position.pixels, greaterThan(0));
+        expect(init, lessThan(count));
+        expect(calls, lessThan(count));
+      }
+    });
+  }
+  testWidgets('icon row visual and controls', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final name in ['metric', 'toggle', 'icon']) {
+      int hit = 0;
+      final widget = switch (name) {
+        'metric' => StarryMetricButton(
+          icon: Icons.add,
+          count: 6,
+          semanticLabel: 'Test',
+          onTap: () => hit++,
+        ),
+        'toggle' => StarryToggleIconButton(
+          icon: Icons.add,
+          selectedIcon: Icons.check,
+          tooltip: 'Test',
+          selected: false,
+          onChanged: (_) => hit++,
+        ),
+        _ => StarryIconButton(
+          icon: Icons.edit,
+          tooltip: 'Test',
+          onPressed: () => hit++,
+        ),
+      };
+      await tester.pumpWidget(host(widget));
+      await tester.pumpAndSettle();
+      final node = tester.getSemantics(find.bySemanticsLabel('Test').first);
+      final tap = node.getSemanticsData().hasAction(ui.SemanticsAction.tap);
+      await tester.tapAt(
+        tester.getCenter(find.byWidget(widget)) + const Offset(0, 18),
+      );
+      await tester.pumpAndSettle();
+      expect(tap, isTrue);
+      expect(hit, 1);
+    }
+    h.dispose();
+  });
+  for (final form in [false, true]) {
+    testWidgets('button overlays $form', (tester) async {
+      await tester.pumpWidget(
+        host(
+          StarryButton(label: 'Save', onPressed: () {}),
+          form: form,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final style = tester.widget<TextButton>(find.byType(TextButton)).style!;
+      final c = style.overlayColor?.resolve({WidgetState.focused});
+      final hover = style.overlayColor?.resolve({WidgetState.hovered});
+      expect(c?.a, greaterThan(0));
+      expect(hover?.a, greaterThan(0));
+    });
+  }
+  for (final count in [1, 2]) {
+    testWidgets('reduced motion $count', (tester) async {
+      await tester.pumpWidget(
+        host(
+          count == 1
+              ? const StarryLoadingIndicator()
+              : const StarryButton(label: 'Save', loading: true),
+          reduce: true,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final ticks = tester.binding.transientCallbackCount;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(ticks, 0);
+    });
+  }
   for (final dark in [false, true]) {
     testWidgets(
       'flat and radio active glyphs remain readable and hit-testable',

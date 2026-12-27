@@ -249,4 +249,77 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
+  testWidgets(
+    'deleted or disabled active menu row cannot execute its neighbour',
+    (tester) async {
+      final calls = <String>[];
+      Widget menu(int step) => _host(
+        StarryActionList(
+          showFilter: false,
+          items: [
+            if (step < 2)
+              StarryActionItem(id: 'a', title: 'A', disabled: step == 1),
+            const StarryActionItem(id: 'b', title: 'B'),
+          ],
+          onItemSelected: (item) => calls.add(item.id),
+        ),
+      );
+      await tester.pumpWidget(menu(0));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      for (final step in [1, 2]) {
+        await tester.pumpWidget(menu(step));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(calls, isEmpty);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(calls, ['b']);
+    },
+  );
+
+  testWidgets(
+    'grouped keyboard reveal reaches lazy offscreen subtitle row at large scale',
+    (tester) async {
+      final selection = <String>[];
+      var built = 0;
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            height: 220,
+            child: StarryActionList(
+              showFilter: false,
+              items: List.generate(
+                80,
+                (i) => StarryActionItem(
+                  id: 'i$i',
+                  title: 'Entry $i',
+                  subtitle: 'Details $i',
+                  group: i < 40 ? 'First' : 'Second',
+                  leadingBuilder: (_) {
+                    built++;
+                    return const Icon(Icons.star);
+                  },
+                ),
+              ),
+              onItemSelected: (item) => selection.add(item.id),
+            ),
+          ),
+          scale: 2,
+          width: 292,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(built, lessThan(80));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(find.text('Entry 79').hitTestable(), findsOneWidget);
+      expect(find.text('Details 79'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(selection, ['i79']);
+      expect(tester.takeException(), isNull);
+      expect(built, lessThan(80));
+    },
+  );
 }
