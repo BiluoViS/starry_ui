@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../foundations/ui_strings.dart';
 
 import '../theme/starry_tokens.dart';
 import '../components/starry_surface.dart';
@@ -259,7 +260,7 @@ class _StarrySwipeableItem extends StatelessWidget {
         size: t.controlMetrics.iconLg,
         color: s.textSecondary,
       ),
-      tooltip: 'Actions',
+      tooltip: UiStrings.of(context).actions,
       splashRadius: t.controlMetrics.iconLg,
       itemBuilder: (context) => <PopupMenuEntry<int>>[
         for (var index = 0; index < item.actions.length; index++)
@@ -317,7 +318,7 @@ class _StarrySwipeableItem extends StatelessWidget {
               right: 0,
               top: 0,
               child: Semantics(
-                label: 'Unread',
+                label: UiStrings.of(context).unread,
                 child: Container(
                   width: t.indicator.dotMd,
                   height: t.indicator.dotMd,

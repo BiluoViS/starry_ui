@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
+import '../theme/control_ink.dart';
 
 /// Visual variant of a [StarryChip].
 enum StarryChipVariant { filled, outlined, tonal }
 
 /// Compact chip for tags, filters and single-selection.
 ///
-/// Colors resolve from [StarryTokens]; pass [color] to tint selected / tonal
-/// states. When [onDelete] is set, [deleteTooltip] is required for a11y.
+/// Colors resolve from [StarryTokens]. When [onDelete] is set, [deleteTooltip] is required for a11y.
 class StarryChip extends StatelessWidget {
   const StarryChip({
     required this.label,
@@ -74,7 +74,13 @@ class StarryChip extends StatelessWidget {
     // clips hit testing to every ancestor's own size, so a 48-tall hit box
     // needs a 48-tall layout host — the interactive footprint grows to
     // [hitTarget] while the pill stays painted at [visualHeight], centered.
-    final visualHeight = t.controlMetrics.heightXs;
+    final labelStyle = t.typography.bodySmall.textStyle;
+    final scaledLine =
+        MediaQuery.textScalerOf(context).scale(labelStyle.fontSize!) *
+        (labelStyle.height ?? 1);
+    final visualHeight = scaledLine > t.controlMetrics.heightXs
+        ? scaledLine
+        : t.controlMetrics.heightXs;
     final hitTarget = t.controlMetrics.minTouchTarget;
 
     // Corner radius: a full capsule (semicircle ends, height-independent) by
@@ -104,7 +110,7 @@ class StarryChip extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: t.typography.bodySmall.textStyle.copyWith(
+            style: labelStyle.copyWith(
               color: fgColor,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -126,7 +132,7 @@ class StarryChip extends StatelessWidget {
       // No delete affordance: the chip is exactly the compact [visualHeight]
       // pill (unchanged layout footprint).
       content = Container(
-        height: visualHeight,
+        constraints: BoxConstraints(minHeight: visualHeight),
         padding: EdgeInsets.symmetric(horizontal: t.spacing.s3),
         decoration: pillDecoration,
         child: labelRow,
@@ -161,7 +167,7 @@ class StarryChip extends StatelessWidget {
       // The content row drives the host height to [hitTarget]; the pill
       // background is painted behind it, spanning the full width and inset
       // vertically so it renders at [visualHeight], centered.
-      final vInset = (hitTarget - visualHeight) / 2;
+      final vInset = ((hitTarget - visualHeight) / 2).clamp(0.0, hitTarget);
       content = Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
@@ -188,6 +194,12 @@ class StarryChip extends StatelessWidget {
       );
     }
 
+    if (onTap != null && onDelete == null) {
+      content = ConstrainedBox(
+        constraints: BoxConstraints(minWidth: hitTarget, minHeight: hitTarget),
+        child: Center(widthFactor: 1, heightFactor: 1, child: content),
+      );
+    }
     if (onTap != null && enabled) {
       content = InkWell(
         borderRadius: BorderRadius.circular(chipRadius),
@@ -203,7 +215,15 @@ class StarryChip extends StatelessWidget {
       content = Material(type: MaterialType.transparency, child: content);
     }
 
-    return content;
+    return onTap == null
+        ? content
+        : Semantics(
+            container: true,
+            button: true,
+            enabled: enabled,
+            selected: selected,
+            child: content,
+          );
   }
 
   (Color?, Color, Color?) _resolveColors(StarryTokens t) {
@@ -225,7 +245,7 @@ class StarryChip extends StatelessWidget {
         return (null, s.textSecondary, s.border);
 
       case StarryChipVariant.tonal:
-        return (s.surfaceVariant, s.brandStrong, null);
+        return (s.surfaceVariant, s.accentText, null);
     }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +16,7 @@ Widget _host(
   double scale = 1,
   bool dark = false,
   String language = 'en',
+  bool materialFallback = false,
 }) => MaterialApp(
   theme: dark ? AppTheme.dark() : AppTheme.light(),
   home: Scaffold(
@@ -22,6 +24,7 @@ Widget _host(
       builder: (context) => Localizations.override(
         context: context,
         locale: Locale(language),
+        delegates: materialFallback ? const [_TestMaterialFallback()] : null,
         child: MediaQuery(
           data: MediaQuery.of(
             context,
@@ -38,6 +41,20 @@ Widget _host(
     ),
   ),
 );
+
+/// Tests localized component-owned chrome without requiring an additional
+/// flutter_localizations dependency solely for the test fixture.
+class _TestMaterialFallback
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _TestMaterialFallback();
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture(const DefaultMaterialLocalizations());
+  @override
+  bool shouldReload(_TestMaterialFallback old) => false;
+}
 
 void main() {
   testWidgets('Markdown and code share the ambient text selection color', (
@@ -543,4 +560,148 @@ void main() {
       expect(retries, 1);
     },
   );
+  testWidgets('determinate progress is exposed in all supported locales', (
+    tester,
+  ) async {
+    for (final (locale, label) in [
+      ('zh', '加载中'),
+      ('ja', '読み込み中'),
+      ('en', 'Loading'),
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          const StarryLoadingIndicator(inline: true, value: 0.6),
+          language: locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.bySemanticsLabel(label)).value, '60%');
+    }
+  });
+  for (final dark in [true, false]) {
+    testWidgets(
+      'badge has readable ink and a scaled chip leaves room for its text $dark',
+      (tester) async {
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                const StarryBadge(count: 17, child: Icon(Icons.mail)),
+                StarryChip(label: 'Chip', onTap: () {}),
+              ],
+            ),
+            dark: dark,
+            scale: 2,
+          ),
+        );
+        final chip = tester.renderObject<RenderParagraph>(find.text('Chip'));
+        expect(
+          chip.size.height,
+          greaterThanOrEqualTo(chip.getMaxIntrinsicHeight(chip.size.width)),
+        );
+        expect(
+          tester.getSize(find.byType(StarryChip)).height,
+          greaterThanOrEqualTo(48),
+        );
+        final badge = find.text('17');
+        final ink = tester.widget<Text>(badge).style!.color!;
+        final box = tester.widget<Container>(
+          find.ancestor(of: badge, matching: find.byType(Container)).first,
+        );
+        final bg = (box.decoration! as BoxDecoration).color!;
+        final values = [ink.computeLuminance(), bg.computeLuminance()]..sort();
+        expect(
+          (values.last + 0.05) / (values.first + 0.05),
+          greaterThanOrEqualTo(4.5),
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'notification badges and row actions expose one localized label',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final (locale, notification, capped, unread, menu) in [
+        ('en', 'New notification', 'More than 99', 'Unread', 'Actions'),
+        ('zh', '新通知', '超过 99 条', '未读', '操作'),
+        ('ja', '新しい通知', '99 件超', '未読', '操作'),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                const StarryBadge(showDot: true, child: Icon(Icons.mail)),
+                const StarryBadge(count: 123, child: Icon(Icons.notifications)),
+                StarryMessageList(
+                  emptyLabel: 'Empty',
+                  items: [
+                    StarryMessageListItemData(
+                      id: 'message',
+                      title: 'Title',
+                      subtitle: 'Subtitle',
+                      timeLabel: 'Now',
+                      unread: true,
+                      actions: [
+                        StarrySwipeAction(
+                          label: 'Read',
+                          icon: Icons.done,
+                          onTap: () {},
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            language: locale,
+            materialFallback: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel(notification), findsOneWidget);
+        expect(find.bySemanticsLabel(capped), findsOneWidget);
+        expect(find.bySemanticsLabel('99+'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(unread)), findsWidgets);
+        expect(find.byTooltip(menu), findsOneWidget);
+      }
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('tap chip has a full host and delete remains a separate action', (
+    tester,
+  ) async {
+    var tapped = 0;
+    var removed = 0;
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StarryChip(label: 'Short', onTap: () => tapped++),
+            StarryChip(
+              label: 'Delete chip',
+              onTap: () => tapped++,
+              onDelete: () => removed++,
+              deleteTooltip: 'Remove chip',
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(StarryChip).first).shortestSide,
+      greaterThanOrEqualTo(48),
+    );
+    await tester.tap(find.text('Short'));
+    expect(tapped, 1);
+    await tester.tap(find.byTooltip('Remove chip'));
+    expect(removed, 1);
+    expect(tapped, 1);
+    await tester.tap(find.text('Delete chip'));
+    expect(tapped, 2);
+  });
 }

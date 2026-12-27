@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/control_ink.dart';
+import '../foundations/ui_strings.dart';
 
 import '../theme/starry_tokens.dart';
 
@@ -72,8 +74,12 @@ class StarryBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
-    final effectiveBgColor = backgroundColor ?? t.semantic.error;
-    final effectiveTextColor = textColor ?? t.semantic.onError;
+    final effectiveBgColor =
+        backgroundColor ??
+        (showDot ? t.semantic.error : t.semantic.errorStrong);
+    final effectiveTextColor =
+        textColor ??
+        (backgroundColor == null ? t.semantic.onDanger : t.semantic.onError);
 
     final shouldShow = show && (showDot || (count != null && count! > 0));
 
@@ -196,11 +202,18 @@ class StarryBadge extends StatelessWidget {
 
     // Screen-reader label so the badge is not conveyed by color/number alone.
     final semanticsLabel = showDot
-        ? 'New notification'
-        : (count! > maxCount ? 'More than $maxCount' : '$count');
-    badge = Semantics(container: true, label: semanticsLabel, child: badge);
+        ? UiStrings.of(context).notification
+        : (count! > maxCount
+              ? UiStrings.of(context).moreThan(maxCount)
+              : '$count');
+    badge = Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: semanticsLabel,
+      child: badge,
+    );
 
-    if (animate) {
+    if (animate && !MediaQuery.disableAnimationsOf(context)) {
       // Real entry animation: scale from 0 -> 1 when the badge appears.
       badge = TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0, end: 1),
