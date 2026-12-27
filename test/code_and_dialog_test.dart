@@ -62,11 +62,20 @@ void main() {
     );
     expect(find.byType(StarrySurface), findsNothing);
     expect(
-      tester.widget<SelectableText>(find.byType(SelectableText)).data,
+      tester.widget<RichText>(_codeText(source)).text.toPlainText(),
       source,
     );
     expect(
-      tester.getSize(find.byType(SelectableText)).width,
+      tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(StarryCodeBlock),
+                  matching: find.byType(RichText),
+                )
+                .last,
+          )
+          .width,
       lessThanOrEqualTo(240),
     );
     expect(tester.takeException(), isNull);
@@ -87,15 +96,15 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Copy'));
+    await tester.tap(find.byTooltip('Copy'));
     await tester.pump();
-    expect(find.text('Copying'), findsOneWidget);
-    expect(find.text('Copied'), findsNothing);
-    await tester.tap(find.text('Copying'));
+    expect(find.byTooltip('Copying'), findsOneWidget);
+    expect(find.byTooltip('Copied'), findsNothing);
+    await tester.tap(find.byTooltip('Copying'));
     expect(copied, ['  original\n\t文字\n']);
     pending.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Copied'), findsOneWidget);
+    expect(find.byTooltip('Copied'), findsOneWidget);
   });
 
   testWidgets('default clipboard receives unchanged source', (tester) async {
@@ -116,10 +125,10 @@ void main() {
       ),
     );
     await tester.pumpWidget(_host(_code()));
-    await tester.tap(find.text('Copy'));
+    await tester.tap(find.byTooltip('Copy'));
     await tester.pumpAndSettle();
     expect(writes, ['  original\n\t文字\n']);
-    expect(find.text('Copied'), findsOneWidget);
+    expect(find.byTooltip('Copied'), findsOneWidget);
   });
 
   testWidgets('failure is visible, reported and retryable', (tester) async {
@@ -135,14 +144,14 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Copy'));
+    await tester.tap(find.byTooltip('Copy'));
     await tester.pumpAndSettle();
     expect(reported, isStateError);
     expect(find.text('Copy failed; retry'), findsOneWidget);
-    expect(find.text('Copied'), findsNothing);
-    await tester.tap(find.text('Copy'));
+    expect(find.byTooltip('Copied'), findsNothing);
+    await tester.tap(find.byTooltip('Copy'));
     await tester.pumpAndSettle();
-    expect(find.text('Copied'), findsOneWidget);
+    expect(find.byTooltip('Copied'), findsOneWidget);
     expect(find.text('Copy failed; retry'), findsNothing);
   });
 
@@ -162,7 +171,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Copy'));
+      await tester.tap(find.byTooltip('Copy'));
       await tester.pump();
       rebuild(() => source = 'b');
       await tester.pump();
@@ -170,8 +179,8 @@ void main() {
       await tester.pump();
       pending.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Copied'), findsNothing);
-      expect(find.text('Copy'), findsOneWidget);
+      expect(find.byTooltip('Copied'), findsNothing);
+      expect(find.byTooltip('Copy'), findsOneWidget);
     },
   );
 
@@ -180,7 +189,7 @@ void main() {
   ) async {
     final pending = Completer<void>();
     await tester.pumpWidget(_host(_code(writer: (_) => pending.future)));
-    await tester.tap(find.text('Copy'));
+    await tester.tap(find.byTooltip('Copy'));
     await tester.pump();
     await tester.pumpWidget(_host(const SizedBox()));
     pending.complete();
@@ -209,7 +218,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(StarryCodeBlock), findsOneWidget);
       final scroll = tester.widget<SingleChildScrollView>(
         find.byType(SingleChildScrollView),
       );
@@ -218,7 +227,19 @@ void main() {
         tester.getSize(find.byType(SingleChildScrollView)).height,
         lessThanOrEqualTo(160),
       );
-      expect(tester.getSize(find.byType(SelectableText)).width, lessThan(300));
+      expect(
+        tester
+            .getSize(
+              find
+                  .descendant(
+                    of: find.byType(StarryCodeBlock),
+                    matching: find.byType(RichText),
+                  )
+                  .last,
+            )
+            .width,
+        lessThan(300),
+      );
     },
   );
 
@@ -599,8 +620,8 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
         final copy = find.ancestor(
-          of: find.text('Copy'),
-          matching: find.byType(TextButton),
+          of: find.byTooltip('Copy'),
+          matching: find.byType(IconButton),
         );
         expect(tester.getSize(copy).height, greaterThanOrEqualTo(48));
         await tester.pumpWidget(
@@ -655,3 +676,7 @@ void main() {
     },
   );
 }
+
+Finder _codeText(String source) => find.byWidgetPredicate(
+  (widget) => widget is RichText && widget.text.toPlainText() == source,
+);

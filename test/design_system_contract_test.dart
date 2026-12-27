@@ -420,4 +420,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  for (final dark in [false, true]) {
+    testWidgets('base code theme $dark', (tester) async {
+      final theme = dark ? AppTheme.dark() : AppTheme.light();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: StarryCodeBlock(code: 'print(1)')),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(theme.extension<StarryApplicationTokens>(), isNotNull);
+    });
+  }
 }
