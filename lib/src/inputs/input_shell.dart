@@ -33,8 +33,10 @@ class StarryInputShell extends StatelessWidget {
     this.borderColor,
     this.borderRadius,
     this.pill = false,
+    this.horizontalPadding,
     this.trailingPadding,
     this.soft = false,
+    this.elevated = true,
     this.controlHeight,
     this.onTap,
   });
@@ -53,6 +55,8 @@ class StarryInputShell extends StatelessWidget {
   /// token-driven. Defaults to false, leaving the standard shell unchanged.
   final bool soft;
 
+  final bool elevated;
+
   /// Visual height of this input shell. Null keeps the standard
   /// [StarryControlMetrics.controlHeight]; compact input variants pass another
   /// named control-height token rather than a literal value.
@@ -69,6 +73,8 @@ class StarryInputShell extends StatelessWidget {
   /// Flutter clamping a large [borderRadius] down to half the height. Takes
   /// precedence over [borderRadius].
   final bool pill;
+
+  final double? horizontalPadding;
 
   /// Overrides the trailing (end-side) horizontal padding. When null both sides
   /// use [endPadding]. Set to [concentricGap] when a real-width trailing
@@ -149,7 +155,8 @@ class StarryInputShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
-    final double end = trailingPadding ?? endPadding(t);
+    final inset = horizontalPadding ?? endPadding(t);
+    final double end = trailingPadding ?? inset;
     // Soft variant: a constant thinner border (no layout shift within the
     // widget) whose color is neutral at rest and brand on focus, over a light
     // quiet fill. Standard variant delegates to the shared active-border rule
@@ -170,7 +177,11 @@ class StarryInputShell extends StatelessWidget {
     final shell = StarryAnimatedControlShell(
       shellBorderSide: shellSide,
       backgroundColor: fill,
-      shellBoxShadow: focused ? t.elevation.level2 : t.elevation.level1,
+      shellBoxShadow: !elevated
+          ? const []
+          : focused
+          ? t.elevation.level2
+          : t.elevation.level1,
       pill: pill,
       shellBorderRadius: pill
           ? null
@@ -179,7 +190,7 @@ class StarryInputShell extends StatelessWidget {
       constraints: BoxConstraints(
         minHeight: controlHeight ?? t.controlMetrics.controlHeight,
       ),
-      padding: EdgeInsetsDirectional.only(start: endPadding(t), end: end),
+      padding: EdgeInsetsDirectional.only(start: inset, end: end),
       child: child,
     );
     return TextFieldTapRegion(
