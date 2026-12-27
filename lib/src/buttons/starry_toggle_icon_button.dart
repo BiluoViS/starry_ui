@@ -1,3 +1,4 @@
+import '../interactions/compact_action.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/starry_tokens.dart';
@@ -67,7 +68,9 @@ class StarryToggleIconButton extends StatelessWidget {
     }
 
     final Widget button = AnimatedContainer(
-      duration: t.motion.durationMedium,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : t.motion.durationMedium,
       curve: t.motion.easingStandard,
       width: size,
       height: size,
@@ -83,16 +86,12 @@ class StarryToggleIconButton extends StatelessWidget {
 
     return Tooltip(
       message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: interactive,
-        selected: selected,
+      excludeFromSemantics: true,
+      child: CompactAction(
         label: tooltip,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: interactive ? () => onChanged!(!selected) : null,
-          child: ExcludeSemantics(child: button),
-        ),
+        selected: selected,
+        onTap: interactive ? () => onChanged!(!selected) : null,
+        child: button,
       ),
     );
   }

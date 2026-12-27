@@ -1,3 +1,5 @@
+import '../interactions/compact_action.dart';
+import '../feedback/starry_loading_indicator.dart';
 import 'package:flutter/material.dart';
 
 import '../foundations/starry_count_formatter.dart';
@@ -83,8 +85,7 @@ class StarryMetricButton extends StatelessWidget {
     final Color baseInk;
     switch (tone) {
       case StarryMetricTone.onMedia:
-        baseInk = Colors
-            .white; // hardcode-allow: on-media 墨色用白色是图片/视频上的规范墨色,不随主题变化,无对应语义令牌
+        baseInk = s.onMedia;
       case StarryMetricTone.surface:
         baseInk = active ? s.brand : s.textSecondary;
     }
@@ -93,12 +94,11 @@ class StarryMetricButton extends StatelessWidget {
 
     final double iconSize = t.controlMetrics.iconSm;
     final Widget leading = loading
-        ? SizedBox.square(
-            dimension: iconSize,
-            child: CircularProgressIndicator(
-              strokeWidth: t.controlMetrics.borderThin,
-              color: ink,
-            ),
+        ? StarryLoadingIndicator(
+            inline: true,
+            size: iconSize,
+            strokeWidth: t.controlMetrics.borderThin,
+            color: ink,
           )
         : Icon(
             active ? (activeIcon ?? icon) : icon,
@@ -125,18 +125,15 @@ class StarryMetricButton extends StatelessWidget {
       content = Opacity(opacity: t.opacity.disabledContent, child: content);
     }
 
-    final bool interactive = onTap != null && (!disabled || allowDisabledTap);
+    final bool interactive =
+        !loading && onTap != null && (!disabled || allowDisabledTap);
 
-    return Semantics(
-      button: true,
-      enabled: interactive,
+    return CompactAction(
       label: semanticLabel,
       value: fmt(count),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: interactive ? onTap : null,
-        child: ExcludeSemantics(child: content),
-      ),
+      selected: active,
+      onTap: interactive ? onTap : null,
+      child: content,
     );
   }
 }
