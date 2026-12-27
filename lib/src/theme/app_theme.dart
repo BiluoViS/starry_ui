@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'starry_application_tokens.dart';
 import 'starry_tokens.dart';
 
 /// Starry UI 的 Material 3 主题。
@@ -19,6 +20,16 @@ class AppTheme {
   static const Color seed = Color(
     0xFFAB99FF,
   ); // hardcode-allow: seed 是唯一色字面量,喂 ColorScheme.fromSeed(见 AGENTS §1.4)
+
+  // Stable extension identity prevents spurious AnimatedTheme transitions.
+  static final _lightRoles = StarryApplicationTokens.from(
+    StarryTokens.light,
+    Brightness.light,
+  );
+  static final _darkRoles = StarryApplicationTokens.from(
+    StarryTokens.dark,
+    Brightness.dark,
+  );
 
   static ThemeData light() => _base(Brightness.light);
 
@@ -41,7 +52,10 @@ class AppTheme {
       // 而不是 Material 推导的 surface —— 保证换肤时画布随 token 走。
       scaffoldBackgroundColor: tokens.semantic.background,
       textTheme: _textTheme(tokens.typography, colorScheme.onSurface),
-      extensions: <ThemeExtension<dynamic>>[tokens],
+      extensions: <ThemeExtension<dynamic>>[
+        tokens,
+        isLight ? _lightRoles : _darkRoles,
+      ],
     );
   }
 

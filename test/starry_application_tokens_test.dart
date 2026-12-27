@@ -8,7 +8,15 @@ void main() {
       final base = brightness == Brightness.light
           ? StarryTokens.light
           : StarryTokens.dark;
-      final app = StarryApplicationTokens.from(base, brightness);
+      final theme = brightness == Brightness.light
+          ? AppTheme.light()
+          : AppTheme.dark();
+      final nextTheme = brightness == Brightness.light
+          ? AppTheme.light()
+          : AppTheme.dark();
+      final app = theme.extension<StarryApplicationTokens>()!;
+      expect(theme.extension<StarryTokens>(), same(base));
+      expect(app, same(nextTheme.extension<StarryApplicationTokens>()));
       final semantic = base.semantic;
 
       expect(app.surface.pageBg, semantic.background);
@@ -43,11 +51,12 @@ void main() {
       late StarryTokens foundational;
       late StarryApplicationTokens application;
       const base = StarryTokens.light;
-      final app = StarryApplicationTokens.from(base, Brightness.light);
+      final theme = AppTheme.light();
+      final app = theme.extension<StarryApplicationTokens>()!;
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(extensions: <ThemeExtension<dynamic>>[base, app]),
+          theme: theme,
           home: Builder(
             builder: (context) {
               foundational = context.starryTokens;
