@@ -3,14 +3,18 @@ import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart';
 
 import 'starry_error_widget.dart';
+import 'starry_feedback_action.dart';
 
 @UseCase(name: 'Default', type: StarryErrorWidget)
 Widget defaultStarryErrorWidget(BuildContext context) {
   return StarryErrorWidget(
     title: '出错了',
     message: '加载失败，请稍后重试。',
-    retryLabel: '重试',
-    onRetry: () {},
+    action: StarryFeedbackAction(
+      label: '重试',
+      icon: Icons.refresh,
+      onPressed: () {},
+    ),
   );
 }
 
@@ -30,8 +34,11 @@ Widget withDetailsStarryErrorWidget(BuildContext context) {
     message: '服务暂时不可用。',
     details: 'HTTP 503\nService Unavailable\ntrace_id: 0a1b2c3d',
     showDetails: true,
-    retryLabel: '重试',
-    onRetry: () {},
+    action: StarryFeedbackAction(
+      label: '重试',
+      icon: Icons.refresh,
+      onPressed: () {},
+    ),
   );
 }
 
@@ -45,7 +52,10 @@ Widget playgroundStarryErrorWidget(BuildContext context) {
     ),
     showDetails: context.knobs.boolean(label: 'Show details'),
     details: 'HTTP 500\nInternal Server Error',
-    retryLabel: '重试',
-    onRetry: () {},
+    action: StarryFeedbackAction(
+      label: '重试',
+      icon: Icons.refresh,
+      onPressed: () {},
+    ),
   );
 }

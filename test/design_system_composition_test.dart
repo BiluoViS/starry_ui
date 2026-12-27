@@ -419,4 +419,35 @@ void main() {
       expect(built, lessThan(80));
     },
   );
+  testWidgets(
+    'short loads skip skeleton, refresh retains data, errors can retry',
+    (tester) async {
+      var retries = 0;
+      Widget view(bool loading, bool empty, {String? error}) => _host(
+        StarrySkeletonOrContent(
+          isLoading: loading,
+          isEmpty: empty,
+          error: error,
+          errorAction: StarryFeedbackAction(
+            label: 'Retry',
+            role: StarryFeedbackActionRole.inline,
+            onPressed: () => retries++,
+          ),
+          skeletonBuilder: (_) => const Text('Skeleton'),
+          contentBuilder: (_) => const Text('Content'),
+          emptyBuilder: (_) => const Text('Empty'),
+        ),
+      );
+      await tester.pumpWidget(view(true, true));
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.pumpWidget(view(false, false));
+      await tester.pumpWidget(view(true, false));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Skeleton'), findsNothing);
+      expect(find.text('Content'), findsOneWidget);
+      await tester.pumpWidget(view(false, false, error: 'Offline'));
+      await tester.tap(find.text('Retry'));
+      expect(retries, 1);
+    },
+  );
 }

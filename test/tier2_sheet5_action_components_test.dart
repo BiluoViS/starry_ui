@@ -215,7 +215,7 @@ void main() {
       expect(icon.color, t.semantic.error);
     });
 
-    testWidgets('retry CTA is a StarryButton and fires onRetry', (
+    testWidgets('primary retry CTA uses explicit FeedbackAction', (
       tester,
     ) async {
       var tapped = 0;
@@ -223,19 +223,27 @@ void main() {
         _host(
           StarryErrorWidget(
             title: 'Oops',
-            retryLabel: 'Try again',
-            onRetry: () => tapped++,
+            action: StarryFeedbackAction(
+              label: 'Try again',
+              icon: Icons.refresh,
+              onPressed: () => tapped++,
+            ),
           ),
         ),
       );
       expect(find.byType(StarryButton), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
+      expect(
+        tester.widget<StarryButton>(find.byType(StarryButton)).pressScale,
+        isTrue,
+      );
+      expect(find.byIcon(Icons.refresh), findsOneWidget);
       await tester.tap(find.byType(StarryButton));
       await tester.pump();
       expect(tapped, 1);
     });
 
-    testWidgets('omits the retry button when onRetry is null', (tester) async {
+    testWidgets('omits the button when no action was supplied', (tester) async {
       await tester.pumpWidget(_host(const StarryErrorWidget(title: 'Oops')));
       expect(find.byType(StarryButton), findsNothing);
     });
@@ -258,8 +266,11 @@ void main() {
                   width: 220,
                   child: StarryErrorWidget.compact(
                     title: title,
-                    retryLabel: 'Try again',
-                    onRetry: () => tapped++,
+                    action: StarryFeedbackAction(
+                      label: 'Try again',
+                      role: StarryFeedbackActionRole.inline,
+                      onPressed: () => tapped++,
+                    ),
                   ),
                 ),
               ),

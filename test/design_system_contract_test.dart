@@ -371,4 +371,53 @@ void main() {
       },
     );
   }
+  for (final sliver in [false, true]) {
+    testWidgets('time $sliver', (tester) async {
+      Widget box(String label) =>
+          sliver ? SliverToBoxAdapter(child: Text(label)) : Text(label);
+      Widget show(bool loading, {bool error = false}) => host(
+        sliver
+            ? CustomScrollView(
+                slivers: [
+                  StarrySliverSkeletonOrContent(
+                    isLoading: loading,
+                    isEmpty: loading,
+                    error: error ? 'error' : null,
+                    skeletonSliverBuilder: (_) => box('skeleton'),
+                    contentSliverBuilder: (_) => box('data'),
+                    emptySliverBuilder: (_) => box('empty'),
+                  ),
+                ],
+              )
+            : StarrySkeletonOrContent(
+                isLoading: loading,
+                isEmpty: loading,
+                error: error ? 'error' : null,
+                skeletonBuilder: (_) => box('skeleton'),
+                contentBuilder: (_) => box('data'),
+                emptyBuilder: (_) => box('empty'),
+              ),
+      );
+      String visible() => tester
+          .widgetList<Text>(find.byType(Text))
+          .map((x) => x.data)
+          .join(' ');
+      await tester.pumpWidget(show(true));
+      final first = visible();
+      await tester.pump(const Duration(milliseconds: 151));
+      final loading = visible();
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.pumpWidget(show(false));
+      final loaded = visible();
+      await tester.pump(const Duration(milliseconds: 520));
+      final done = visible();
+      await tester.pumpWidget(show(false, error: true));
+      expect(first, isEmpty);
+      expect(loading, 'skeleton');
+      expect(loaded, 'skeleton');
+      expect(done, 'data');
+      expect(visible(), contains('error'));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

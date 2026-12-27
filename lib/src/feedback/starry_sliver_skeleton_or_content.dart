@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'starry_skeleton_or_content.dart';
 import 'starry_skeleton_timing.dart';
+import 'starry_error_widget.dart';
+import 'starry_feedback_action.dart';
+import '../foundations/ui_strings.dart';
 
 /// Sliver variant of [StarrySkeletonOrContent].
 ///
 /// Same loading / empty / error / content switch and anti-flicker timing, but
-/// every branch builds a sliver so it can live directly inside a
-/// [CustomScrollView]. Falls back to an empty [SliverToBoxAdapter] when an
-/// optional branch builder is not supplied.
+/// every branch builds a sliver for [CustomScrollView]. Errors use a compact
+/// retry view by default. An omitted empty state occupies no space.
 ///
 /// Resolution order: [error] → skeleton (while loading) → empty → content.
 class StarrySliverSkeletonOrContent extends StatefulWidget {
@@ -19,6 +21,7 @@ class StarrySliverSkeletonOrContent extends StatefulWidget {
     required this.contentSliverBuilder,
     super.key,
     this.error,
+    this.errorAction,
     this.emptySliverBuilder,
     this.errorSliverBuilder,
     this.keepContentWhileLoading = true,
@@ -34,6 +37,9 @@ class StarrySliverSkeletonOrContent extends StatefulWidget {
 
   /// When non-null, the error branch renders instead of any other state.
   final Object? error;
+
+  /// Explicit action for the default compact error view.
+  final StarryFeedbackAction? errorAction;
 
   /// Builds the skeleton sliver shown while loading.
   final WidgetBuilder skeletonSliverBuilder;
@@ -86,10 +92,17 @@ class _StarrySliverSkeletonOrContentState
     final error = widget.error;
     if (error != null) {
       final builder = widget.errorSliverBuilder;
-      return builder?.call(context, error) ?? const SliverToBoxAdapter();
+      return builder?.call(context, error) ??
+          SliverToBoxAdapter(
+            child: StarryErrorWidget.compact(
+              title: error is String ? error : UiStrings.of(context).failure,
+              action: widget.errorAction,
+            ),
+          );
     }
 
-    if (showSkeleton && widget.isLoading) {
+    if (waitingForSkeleton) return const SliverToBoxAdapter();
+    if (showSkeleton) {
       return widget.skeletonSliverBuilder(context);
     }
 

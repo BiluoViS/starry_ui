@@ -51,6 +51,7 @@ export 'src/feedback/starry_input_dialog.dart';
 export 'src/feedback/starry_message_list.dart';
 export 'src/feedback/starry_empty_state.dart';
 export 'src/feedback/starry_error_widget.dart';
+export 'src/feedback/starry_feedback_action.dart';
 export 'src/feedback/starry_inline_notice.dart';
 export 'src/feedback/starry_toast_content.dart';
 export 'src/feedback/starry_file_drop_overlay.dart';
