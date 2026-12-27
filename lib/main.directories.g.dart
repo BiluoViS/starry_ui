@@ -68,6 +68,8 @@ import 'package:starry_ui/src/foundations/starry_count_formatter.usecase.dart'
     as _starry_ui_src_foundations_starry_count_formatter_usecase;
 import 'package:starry_ui/src/inputs/starry_checkbox.usecase.dart'
     as _starry_ui_src_inputs_starry_checkbox_usecase;
+import 'package:starry_ui/src/inputs/starry_choice_matrix.usecase.dart'
+    as _starry_ui_src_inputs_starry_choice_matrix_usecase;
 import 'package:starry_ui/src/inputs/starry_dropdown.usecase.dart'
     as _starry_ui_src_inputs_starry_dropdown_usecase;
 import 'package:starry_ui/src/inputs/starry_form.usecase.dart'
@@ -811,6 +813,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_inputs_starry_checkbox_usecase
                 .checkboxPlayground,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryChoiceMatrix<Object>',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_inputs_starry_choice_matrix_usecase
+                .allVariantsStarryChoiceMatrix,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_inputs_starry_choice_matrix_usecase
+                .playgroundStarryChoiceMatrix,
           ),
         ],
       ),

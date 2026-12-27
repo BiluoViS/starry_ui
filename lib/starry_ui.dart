@@ -59,6 +59,7 @@ export 'src/feedback/starry_skeleton_or_content.dart';
 export 'src/feedback/starry_sliver_skeleton_or_content.dart';
 
 // Inputs.
+export 'src/inputs/starry_choice_matrix.dart';
 export 'src/inputs/starry_search_input.dart';
 export 'src/inputs/starry_dropdown.dart';
 export 'src/inputs/starry_slider.dart';
