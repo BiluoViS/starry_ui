@@ -82,6 +82,7 @@ export 'src/layout/starry_content_section.dart';
 export 'src/layout/starry_gradient_fallback.dart';
 export 'src/layout/starry_immersive_background.dart';
 export 'src/layout/starry_master_detail_layout.dart';
+export 'src/layout/starry_pane_divider.dart';
 export 'src/layout/starry_group_card.dart';
 export 'src/layout/starry_section_header.dart';
 export 'src/layout/starry_settings_tile.dart';

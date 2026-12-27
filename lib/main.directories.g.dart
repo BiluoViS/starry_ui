@@ -100,6 +100,8 @@ import 'package:starry_ui/src/layout/starry_master_detail_layout.usecase.dart'
     as _starry_ui_src_layout_starry_master_detail_layout_usecase;
 import 'package:starry_ui/src/layout/starry_page_wrapper.usecase.dart'
     as _starry_ui_src_layout_starry_page_wrapper_usecase;
+import 'package:starry_ui/src/layout/starry_pane_divider.usecase.dart'
+    as _starry_ui_src_layout_starry_pane_divider_usecase;
 import 'package:starry_ui/src/layout/starry_section_header.usecase.dart'
     as _starry_ui_src_layout_starry_section_header_usecase;
 import 'package:starry_ui/src/layout/starry_settings_tile.usecase.dart'
@@ -1079,6 +1081,21 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_layout_starry_page_wrapper_usecase
                 .playgroundStarryPageWrapper,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'StarryPaneDivider',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'All Variants',
+            builder: _starry_ui_src_layout_starry_pane_divider_usecase
+                .starryPaneDividerVariants,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Playground',
+            builder: _starry_ui_src_layout_starry_pane_divider_usecase
+                .starryPaneDividerPlayground,
           ),
         ],
       ),
