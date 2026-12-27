@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
@@ -249,9 +251,104 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
+  testWidgets('segmented minimum cannot shrink the real interactive target', (
+    tester,
+  ) async {
+    final changes = <int>[];
+    Widget view(bool enabled) => _host(
+      StarrySegmentedControl(
+        labels: const ['A', 'B'],
+        selectedIndex: 0,
+        height: 32,
+        enabled: enabled,
+        onChanged: changes.add,
+      ),
+    );
+    await tester.pumpWidget(view(true));
+    final targets = find.descendant(
+      of: find.byType(StarrySegmentedControl),
+      matching: find.byType(InkWell),
+    );
+    expect(targets, findsNWidgets(2));
+    for (final target in targets.evaluate()) {
+      final size = tester.getSize(find.byWidget(target.widget));
+      expect(size.height, greaterThanOrEqualTo(44));
+      expect(size.width, greaterThanOrEqualTo(44));
+    }
+    await tester.tap(find.text('B'));
+    expect(changes, [1]);
+    await tester.pumpWidget(view(false));
+    await tester.tap(find.text('A'));
+    expect(changes, [1]);
+  });
+
+  testWidgets('unselected end of a segment keeps its curved outline', (
+    tester,
+  ) async {
+    const key = ValueKey('segment-outline');
+    for (final dark in [false, true]) {
+      final t = dark ? StarryTokens.dark : StarryTokens.light;
+      await tester.pumpWidget(
+        _host(
+          RepaintBoundary(
+            key: key,
+            child: StarrySegmentedControl(
+              labels: const ['My AI', 'Access & keys'],
+              selectedIndex: 0,
+              onChanged: (_) {},
+            ),
+          ),
+          dark: dark,
+          scale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final box = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+      // Sample the middle of the stroke on the upper-right arc, where
+      // a rectangular Material fill can hide a background border.
+      final radius = box.size.height / 2;
+      final diagonal =
+          (radius - t.controlMetrics.focusBorderWidth / 2) / math.sqrt2;
+      const ratio = 4.0;
+      final x = ((box.size.width - radius + diagonal) * ratio).floor();
+      final y = ((radius - diagonal) * ratio).floor();
+      final pixel = await tester.runAsync(() async {
+        final image = await box.toImage(pixelRatio: ratio);
+        try {
+          final data = await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          return data!.getUint32(4 * (image.width * y + x)) >> 8;
+        } finally {
+          image.dispose();
+        }
+      });
+      expect(pixel, t.semantic.brand.toARGB32() & 0x00ffffff);
+    }
+  });
+
   testWidgets(
-    'deleted or disabled active menu row cannot execute its neighbour',
+    'keyboard skips disabled segments and a deleted menu entry cannot execute its neighbour',
     (tester) async {
+      final selected = <int>[];
+      await tester.pumpWidget(
+        _host(
+          StarrySegmentedControl(
+            labels: const ['A', 'B', 'C'],
+            selectedIndex: 0,
+            disabledIndices: const {1},
+            onChanged: selected.add,
+          ),
+          scale: 2,
+        ),
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+      }
+      expect(selected, [0, 2]);
       final calls = <String>[];
       Widget menu(int step) => _host(
         StarryActionList(
