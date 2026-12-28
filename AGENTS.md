@@ -252,8 +252,8 @@ Starry 落地:内圆角控件用 `t.radius.lg - t.controlMetrics.innerRadiusDelt
   `minTouchTarget(48)` 见方的圆形命中区扣在 `controlHeight(48)` 高的胶囊右端,
   图标中心落在 `controlHeight/2` 处(=胶囊半圆心),共用圆心。定位量见
   `StarryInputShell.endCapNudge`(§1.5.6)。**"图标顶到药丸圆角"是搜索框专属观感**,
-  不是通用输入框规则:`StarryTextField` 的尾部控件(清除键 / suffixIcon / trailing)
-  一律走**统一内缩** `endPadding(20)`,与 `suffixIcon`、leading 同一口径,左右视觉对称。
+  普通 `StarryTextField` 未设置 `edgeButtonExtent` 时，清除键、suffixIcon 和 trailing
+  默认沿用 `endPadding`。胶囊两端的独立图标按钮按 §1.5.4.1 排布。
   清除键保留 `minTouchTarget(48)` 宽的命中区,但**图标在框内居中**——这样
   `IconButton` 的 hover/splash 圆环始终扣在"×"上(用 `alignment` 只挪字形、不挪墨圈,
   会让圆环偏心)。居中的字形比裸 `suffixIcon` 多缩进半个命中余量
@@ -301,6 +301,22 @@ App 图标圆角 ≈ 22.37% × 边长
   [[Optical adjustments | Bjango]](https://bjango.com/articles/opticaladjustments/)。
 - 与 §2 规则 1(纯图标按钮必须 `Semantics`)配合:补偿的是**图标绘制位置**,
   命中区(§1.5.6)不跟着偏。
+
+##### 1.5.4.1 胶囊两端图标的光学对齐
+
+新建或调整聊天输入框、工具条等胶囊容器时，两端无独立可见底形的图标按钮
+统一以端部半圆的圆心为基准，向容器内部偏移 **半径的 1/6**。这是 Starry 的
+设计比例。每端只定位最外侧按钮，同组其他按钮沿用组内间距。
+
+- 取单行外壳高度 `H`，半径 `R = H / 2`。按钮中心距对应外缘应为 `R + R / 6`。
+  多行展开时仍按单行高度计算，避免按钮横移。
+- 设单侧占位描边宽度为 `b`，该端按钮布局宽度为 `W`，从描边内缘算起的留白为
+  `max(0, R + R / 6 − b − W / 2)`。禁止写死左右内边距或用平移模拟布局。
+  `StarryTextField` 两端按钮等宽时传入 `edgeButtonExtent`，不在调用方重复计算。
+- 按钮、命中区和交互反馈一起定位。§1.5.4 的字形重心修正仅作用于按钮内部。
+  有可见底形的内嵌圆钮、胶囊及 §1.5.2 的搜索框清除键保持严格同心。
+- 验收时测量两端按钮中心到各自外缘的距离，覆盖单行、多行和不同控件高度。
+  例如外壳高 48 时两端中心距外缘均为 28，高 60 时均为 35。
 
 #### 1.5.5 光学过冲:等"面积"而非等"外接尺寸"
 

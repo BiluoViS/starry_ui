@@ -13,6 +13,31 @@ Widget _host(Widget child) {
 }
 
 void main() {
+  testWidgets('custom actions wrap within the settings tile trailing column', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: 320,
+          child: StarrySettingsTile(
+            title: 'Profile',
+            trailing: Wrap(
+              children: [
+                SizedBox(width: 100, height: 44, key: Key('edit')),
+                SizedBox(width: 100, height: 44, key: Key('remove')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('remove'))).dy,
+      greaterThan(tester.getTopLeft(find.byKey(const Key('edit'))).dy),
+    );
+  });
   testWidgets('switch label wraps and toggles in a narrow column', (
     tester,
   ) async {
@@ -70,6 +95,56 @@ void main() {
     await tester.tap(find.text('账号管理'));
     await tester.pumpAndSettle();
     expect(tapped, 1);
+  });
+
+  testWidgets('settings trailing controls center in rows with subtitles', (
+    tester,
+  ) async {
+    Future<void> expectCentered(Widget tile, Finder trailing) async {
+      await tester.pumpWidget(_host(SizedBox(width: 320, child: tile)));
+      await tester.pumpAndSettle();
+      final rowCenter = tester
+          .getRect(
+            find
+                .descendant(
+                  of: find.byType(StarrySettingsTile),
+                  matching: find.byType(Row),
+                )
+                .first,
+          )
+          .center
+          .dy;
+      final trailingCenter = tester.getRect(trailing).center.dy;
+      expect((trailingCenter - rowCenter).abs(), lessThanOrEqualTo(1));
+      expect(tester.takeException(), isNull);
+    }
+
+    await expectCentered(
+      StarrySettingsTile.navigation(
+        title: 'About Starry',
+        subtitle: 'Version and release information',
+        onTap: () {},
+      ),
+      find.byIcon(Icons.chevron_right_rounded),
+    );
+    await expectCentered(
+      StarrySettingsTile.value(
+        title: 'Connection status',
+        subtitle: 'A longer explanation that wraps onto another line',
+        trailingText: 'Connected',
+        onTap: () {},
+      ),
+      find.text('Connected'),
+    );
+    await expectCentered(
+      StarrySettingsTile.toggle(
+        title: 'Show reasoning',
+        subtitle: 'Show the reasoning process in conversations',
+        value: false,
+        onChanged: (_) {},
+      ),
+      find.byType(StarrySwitch),
+    );
   });
 
   testWidgets('StarrySettingsTile.value hides the chevron when read-only', (
@@ -183,6 +258,38 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('dense settings labels stay inside the first card row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: 320,
+          child: StarryGroupCard(
+            padding: EdgeInsets.zero,
+            children: [
+              StarrySettingsTile.navigation(
+                title: 'About Starry',
+                subtitle: 'Version and release information',
+                dense: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final tile = tester.getRect(find.byType(StarrySettingsTile));
+    final title = tester.getRect(find.text('About Starry'));
+    final subtitle = tester.getRect(
+      find.text('Version and release information'),
+    );
+    final spacing = StarryTokens.light.spacing;
+    expect(title.top - tile.top, spacing.s2);
+    expect(title.left - tile.left, spacing.s4);
+    expect(tile.bottom - subtitle.bottom, greaterThanOrEqualTo(spacing.s2));
+  });
 
   testWidgets('StarryGroupCard renders children with dividers', (tester) async {
     await tester.pumpWidget(

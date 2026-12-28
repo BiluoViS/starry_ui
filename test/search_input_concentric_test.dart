@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
 import 'package:starry_ui/src/inputs/input_shell.dart';
 
-Widget _host(Widget child) {
+Widget _host(Widget child, {double width = 360}) {
   return MaterialApp(
     theme: AppTheme.light(),
     home: Scaffold(
-      body: Center(child: SizedBox(width: 360, child: child)),
+      body: Center(
+        child: SizedBox(width: width, child: child),
+      ),
     ),
   );
 }
@@ -18,6 +20,38 @@ Widget _host(Widget child) {
 /// Material capsule and the shell's inner border edge must be a uniform
 /// [StarryInputShell.concentricGap] on all four sides.
 void main() {
+  testWidgets(
+    'compact toolbar sheds the submit button before the search hint',
+    (tester) async {
+      final search = StarrySearchInput(
+        hint: '搜索',
+        searchButtonText: '搜索',
+        onSearch: () {},
+        size: StarrySearchInputSize.compact,
+        preferIconWhenNarrow: true,
+      );
+      final field = find.byType(TextField);
+      final magnifier = find.byIcon(Icons.search);
+      final submit = find.byType(StarryButton);
+
+      await tester.pumpWidget(_host(search, width: 260));
+      expect(magnifier, findsOneWidget);
+      expect(tester.widget<TextField>(field).decoration?.hintText, '搜索');
+      expect(submit, findsOneWidget);
+
+      await tester.pumpWidget(_host(search, width: 180));
+      expect(magnifier, findsOneWidget);
+      expect(tester.widget<TextField>(field).decoration?.hintText, '搜索');
+      expect(submit, findsNothing);
+
+      await tester.pumpWidget(_host(search, width: 110));
+      expect(magnifier, findsOneWidget);
+      expect(tester.widget<TextField>(field).decoration?.hintText, isNull);
+      expect(submit, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('trailing Search button nests concentrically (empty field)', (
     tester,
   ) async {
