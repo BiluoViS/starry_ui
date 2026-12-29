@@ -29,7 +29,6 @@ export 'src/media/starry_avatar.dart';
 export 'src/media/starry_media_slot.dart';
 export 'src/media/starry_media_stage.dart';
 export 'src/media/starry_media_picker.dart';
-export 'src/media/starry_reference_card.dart';
 export 'src/media/starry_workflow_summary.dart';
 
 // Containers / surfaces.

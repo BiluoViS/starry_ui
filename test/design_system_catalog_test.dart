@@ -33,8 +33,6 @@ void main() {
         'StarryScalingWidget',
         'StarryStateLayer',
         'StarryPageWrapper',
-        'StarryAssetCard',
-        'StarryIdentityRow',
         'StarryEmojiText',
       ]),
     );

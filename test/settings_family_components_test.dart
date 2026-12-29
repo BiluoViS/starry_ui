@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
 
-// Internal-only primitives, tested via their implementation libraries.
-import 'package:starry_ui/src/media/starry_asset_card.dart';
-
 Widget _host(Widget child) {
   return MaterialApp(
     theme: AppTheme.light(),
@@ -351,56 +348,6 @@ void main() {
       ),
     );
     expect(find.text('高级'), findsOneWidget);
-  });
-
-  testWidgets('StarryAssetCard empty state renders icon and title, taps', (
-    tester,
-  ) async {
-    var tapped = 0;
-    await tester.pumpWidget(
-      _host(
-        SizedBox(
-          width: 160,
-          height: 160,
-          child: StarryAssetCard(
-            title: '我的角色',
-            emptyIcon: Icons.image_outlined,
-            onTap: () => tapped++,
-          ),
-        ),
-      ),
-    );
-    expect(find.text('我的角色'), findsOneWidget);
-    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
-    await tester.tap(find.byType(StarryAssetCard));
-    await tester.pumpAndSettle();
-    expect(tapped, 1);
-  });
-
-  testWidgets('StarryReferenceCard renders title, typeLabel and remove', (
-    tester,
-  ) async {
-    var removed = 0;
-    await tester.pumpWidget(
-      _host(
-        SizedBox(
-          width: 280,
-          child: StarryReferenceCard(
-            title: '参考文档',
-            description: '引用描述',
-            typeLabel: 'PDF',
-            onRemove: () => removed++,
-          ),
-        ),
-      ),
-    );
-    expect(find.text('参考文档'), findsOneWidget);
-    expect(find.text('引用描述'), findsOneWidget);
-    expect(find.text('PDF'), findsOneWidget);
-    expect(find.byType(StarryTag), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-    expect(removed, 1);
   });
 
   testWidgets('StarrySegmentedControl switches segments (N=4)', (tester) async {

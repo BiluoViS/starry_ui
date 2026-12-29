@@ -8,14 +8,12 @@ import 'package:widgetbook/widgetbook.dart';
 // Internal-only primitives no longer surfaced on the public barrel; tested here
 // via their implementation libraries (same-package access).
 import 'package:starry_ui/src/buttons/starry_ai_button.dart';
-import 'package:starry_ui/src/media/starry_identity_row.dart';
 import 'package:starry_ui/src/buttons/starry_ai_button.usecase.dart'
     as starry_ai_button_usecase;
 
 // Positive-evidence coverage for the Sheet5 "二档" component sedimentation:
 //   • StarryCountFormatter — compact 万/w grouping
 //   • StarryAvatar         — fallback chain, border, shape, tap
-//   • StarryIdentityRow    — density sizing, subtitle, badges, trailing
 //   • StarryToggleIconButton — glyph + tonal swap on select, disabled, a11y
 //   • StarryMetricButton   — formatting, active glyph, disabled, loading, tone
 //   • StarryAiButton       — default sparkle, glow halo, busy twinkle, gradient
@@ -230,119 +228,6 @@ void main() {
       );
       expect(find.byType(InkWell), findsOneWidget);
     });
-  });
-
-  group('StarryIdentityRow', () {
-    testWidgets('density maps to avatar diameter 24 / 32 / 40', (tester) async {
-      for (final entry in <StarryIdentityDensity, double>{
-        StarryIdentityDensity.feed: StarryAvatarSize.xs.diameter,
-        StarryIdentityDensity.compact: StarryAvatarSize.small.diameter,
-        StarryIdentityDensity.regular: StarryAvatarSize.medium.diameter,
-      }.entries) {
-        await tester.pumpWidget(
-          _host(StarryIdentityRow(name: 'A', density: entry.key)),
-        );
-        final avatar = tester.widget<StarryAvatar>(find.byType(StarryAvatar));
-        expect(avatar.customSize, entry.value);
-      }
-    });
-
-    testWidgets('subtitle=null → single line (name only)', (tester) async {
-      await tester.pumpWidget(_host(const StarryIdentityRow(name: 'Alice')));
-      expect(find.text('Alice'), findsOneWidget);
-      expect(find.text('@alice'), findsNothing);
-    });
-
-    testWidgets('subtitle → second line rendered', (tester) async {
-      await tester.pumpWidget(
-        _host(const StarryIdentityRow(name: 'Alice', subtitle: '@alice')),
-      );
-      expect(find.text('Alice'), findsOneWidget);
-      expect(find.text('@alice'), findsOneWidget);
-    });
-
-    testWidgets('badges render inline after the name', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const StarryIdentityRow(
-            name: 'Alice',
-            badges: <Widget>[Icon(Icons.verified)],
-          ),
-        ),
-      );
-      expect(
-        find.descendant(
-          of: find.byType(StarryIdentityRow),
-          matching: find.byIcon(Icons.verified),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('trailing slot renders after the identity region', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const StarryIdentityRow(
-            name: 'Alice',
-            trailing: Icon(Icons.chevron_right),
-          ),
-        ),
-      );
-      expect(
-        find.descendant(
-          of: find.byType(StarryIdentityRow),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets(
-      'single-line name is centered against the avatar in every density',
-      (tester) async {
-        for (final density in StarryIdentityDensity.values) {
-          await tester.pumpWidget(
-            _host(StarryIdentityRow(name: 'Alice', density: density)),
-          );
-          expect(
-            _verticalCenter(tester, find.text('Alice')),
-            moreOrLessEquals(
-              _verticalCenter(tester, find.byType(StarryAvatar)),
-              epsilon: 1,
-            ),
-          );
-        }
-      },
-    );
-
-    testWidgets(
-      'two-line text group is centered against the avatar in every density',
-      (tester) async {
-        for (final density in StarryIdentityDensity.values) {
-          await tester.pumpWidget(
-            _host(
-              StarryIdentityRow(
-                name: 'Alice',
-                subtitle: '@alice',
-                density: density,
-              ),
-            ),
-          );
-          final nameRect = tester.getRect(find.text('Alice'));
-          final subtitleRect = tester.getRect(find.text('@alice'));
-          final textGroupCenter = (nameRect.top + subtitleRect.bottom) / 2;
-          expect(
-            textGroupCenter,
-            moreOrLessEquals(
-              _verticalCenter(tester, find.byType(StarryAvatar)),
-              epsilon: 1,
-            ),
-          );
-        }
-      },
-    );
   });
 
   group('StarryToggleIconButton', () {

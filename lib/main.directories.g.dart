@@ -144,20 +144,14 @@ import 'package:starry_ui/src/markdown/starry_markdown.usecase.dart'
     as _starry_ui_src_markdown_starry_markdown_usecase;
 import 'package:starry_ui/src/markdown/starry_unverified_image.usecase.dart'
     as _starry_ui_src_markdown_starry_unverified_image_usecase;
-import 'package:starry_ui/src/media/starry_asset_card.usecase.dart'
-    as _starry_ui_src_media_starry_asset_card_usecase;
 import 'package:starry_ui/src/media/starry_avatar.usecase.dart'
     as _starry_ui_src_media_starry_avatar_usecase;
-import 'package:starry_ui/src/media/starry_identity_row.usecase.dart'
-    as _starry_ui_src_media_starry_identity_row_usecase;
 import 'package:starry_ui/src/media/starry_media_picker.usecase.dart'
     as _starry_ui_src_media_starry_media_picker_usecase;
 import 'package:starry_ui/src/media/starry_media_slot.usecase.dart'
     as _starry_ui_src_media_starry_media_slot_usecase;
 import 'package:starry_ui/src/media/starry_media_stage.usecase.dart'
     as _starry_ui_src_media_starry_media_stage_usecase;
-import 'package:starry_ui/src/media/starry_reference_card.usecase.dart'
-    as _starry_ui_src_media_starry_reference_card_usecase;
 import 'package:starry_ui/src/media/starry_workflow_summary.usecase.dart'
     as _starry_ui_src_media_starry_workflow_summary_usecase;
 import 'package:starry_ui/src/navigation/starry_dock_bar.usecase.dart'
@@ -296,41 +290,6 @@ final directories = <_widgetbook.WidgetbookNode>[
                 name: 'Playground',
                 builder: _starry_ui_src_layout_starry_page_wrapper_usecase
                     .playgroundStarryPageWrapper,
-              ),
-            ],
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookFolder(
-        name: 'media',
-        children: [
-          _widgetbook.WidgetbookComponent(
-            name: 'StarryAssetCard',
-            useCases: [
-              _widgetbook.WidgetbookUseCase(
-                name: 'Empty',
-                builder: _starry_ui_src_media_starry_asset_card_usecase
-                    .emptyStarryAssetCard,
-              ),
-              _widgetbook.WidgetbookUseCase(
-                name: 'With media',
-                builder: _starry_ui_src_media_starry_asset_card_usecase
-                    .mediaStarryAssetCard,
-              ),
-            ],
-          ),
-          _widgetbook.WidgetbookComponent(
-            name: 'StarryIdentityRow',
-            useCases: [
-              _widgetbook.WidgetbookUseCase(
-                name: 'All Densities',
-                builder: _starry_ui_src_media_starry_identity_row_usecase
-                    .allDensitiesStarryIdentityRow,
-              ),
-              _widgetbook.WidgetbookUseCase(
-                name: 'Playground',
-                builder: _starry_ui_src_media_starry_identity_row_usecase
-                    .playgroundStarryIdentityRow,
               ),
             ],
           ),
@@ -1643,21 +1602,6 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Playground',
             builder: _starry_ui_src_media_starry_media_stage_usecase
                 .playgroundStarryMediaStage,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'StarryReferenceCard',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Default',
-            builder: _starry_ui_src_media_starry_reference_card_usecase
-                .defaultStarryReferenceCard,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Removable',
-            builder: _starry_ui_src_media_starry_reference_card_usecase
-                .removableStarryReferenceCard,
           ),
         ],
       ),

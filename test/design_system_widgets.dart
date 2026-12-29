@@ -74,7 +74,6 @@ const publicWidgets = <Type>[
   StarryMediaPicker,
   StarryMediaSlot,
   StarryMediaStage,
-  StarryReferenceCard,
   StarryWorkflowSummary,
   StarryDockBar,
   StarryFileTree,
