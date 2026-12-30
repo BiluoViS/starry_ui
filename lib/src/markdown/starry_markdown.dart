@@ -837,6 +837,7 @@ class _StarryMarkdownState extends State<StarryMarkdown> {
               span,
               ranges,
               width: constraints.maxWidth,
+              insetSpacing: _t.spacing.s1,
               scaler: textScaler,
               direction: direction,
               align: align,
