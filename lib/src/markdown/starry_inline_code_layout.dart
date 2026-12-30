@@ -16,6 +16,7 @@ class _InlineCodeLayout {
     TextSpan span,
     List<TextSelection> code, {
     required double width,
+    required double insetSpacing,
     required TextScaler scaler,
     required TextDirection direction,
     required TextAlign align,
@@ -57,6 +58,9 @@ class _InlineCodeLayout {
         // The same run is used at both edges and at each displayed line break.
         final insetStyle = inline.style?.copyWith(
           fontSize: (inline.style?.fontSize ?? 14) * .65,
+          // A narrow no-break space can be less than the paint separation
+          // in fallback fonts. Reserve the same extra advance on both sides.
+          letterSpacing: insetSpacing / 2,
         );
         void insert(String displayOnly, {TextStyle? style}) {
           for (var i = 0; i < displayOnly.length; i++) {
