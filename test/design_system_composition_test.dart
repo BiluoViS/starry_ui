@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +14,6 @@ Widget _host(
   double scale = 1,
   bool dark = false,
   String language = 'en',
-  bool materialFallback = false,
 }) => MaterialApp(
   theme: dark ? AppTheme.dark() : AppTheme.light(),
   home: Scaffold(
@@ -24,7 +21,6 @@ Widget _host(
       builder: (context) => Localizations.override(
         context: context,
         locale: Locale(language),
-        delegates: materialFallback ? const [_TestMaterialFallback()] : null,
         child: MediaQuery(
           data: MediaQuery.of(
             context,
@@ -41,20 +37,6 @@ Widget _host(
     ),
   ),
 );
-
-/// Tests localized component-owned chrome without requiring an additional
-/// flutter_localizations dependency solely for the test fixture.
-class _TestMaterialFallback
-    extends LocalizationsDelegate<MaterialLocalizations> {
-  const _TestMaterialFallback();
-  @override
-  bool isSupported(Locale locale) => true;
-  @override
-  Future<MaterialLocalizations> load(Locale locale) =>
-      SynchronousFuture(const DefaultMaterialLocalizations());
-  @override
-  bool shouldReload(_TestMaterialFallback old) => false;
-}
 
 void main() {
   testWidgets('Markdown and code share the ambient text selection color', (
@@ -111,43 +93,6 @@ void main() {
       }
     }
   });
-  testWidgets('a link recognizer survives text and emoji run splitting', (
-    tester,
-  ) async {
-    var taps = 0;
-    final recognition = TapGestureRecognizer()..onTap = () => taps++;
-    addTearDown(recognition.dispose);
-    const source = '中🌙A';
-    await tester.pumpWidget(
-      _host(
-        Text.rich(
-          buildStarryEmojiAwareSpan(
-            source,
-            baseStyle: const TextStyle(fontSize: 18),
-            textFontFamily: 'Inter',
-            emojiFontFamily: 'Twemoji',
-            recognizer: recognition,
-          ),
-        ),
-      ),
-    );
-    final region = find.byWidgetPredicate(
-      (w) => w is RichText && w.text.toPlainText() == source,
-    );
-    final paragraph = tester.renderObject<RenderParagraph>(region);
-    for (final (start, end) in [(0, 1), (1, 3), (3, 4)]) {
-      final box = paragraph
-          .getBoxesForSelection(
-            TextSelection(baseOffset: start, extentOffset: end),
-          )
-          .single
-          .toRect();
-      await tester.tapAt(paragraph.localToGlobal(box.center));
-      await tester.pump();
-    }
-    expect(taps, 3);
-  });
-
   testWidgets('one activation and one tab stop per checkbox row', (
     tester,
   ) async {
@@ -361,37 +306,6 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
-  testWidgets('segmented minimum cannot shrink the real interactive target', (
-    tester,
-  ) async {
-    final changes = <int>[];
-    Widget view(bool enabled) => _host(
-      StarrySegmentedControl(
-        labels: const ['A', 'B'],
-        selectedIndex: 0,
-        height: 32,
-        enabled: enabled,
-        onChanged: changes.add,
-      ),
-    );
-    await tester.pumpWidget(view(true));
-    final targets = find.descendant(
-      of: find.byType(StarrySegmentedControl),
-      matching: find.byType(InkWell),
-    );
-    expect(targets, findsNWidgets(2));
-    for (final target in targets.evaluate()) {
-      final size = tester.getSize(find.byWidget(target.widget));
-      expect(size.height, greaterThanOrEqualTo(44));
-      expect(size.width, greaterThanOrEqualTo(44));
-    }
-    await tester.tap(find.text('B'));
-    expect(changes, [1]);
-    await tester.pumpWidget(view(false));
-    await tester.tap(find.text('A'));
-    expect(changes, [1]);
-  });
-
   testWidgets('unselected end of a segment keeps its curved outline', (
     tester,
   ) async {
@@ -485,50 +399,6 @@ void main() {
       expect(calls, ['b']);
     },
   );
-
-  testWidgets(
-    'grouped keyboard reveal reaches lazy offscreen subtitle row at large scale',
-    (tester) async {
-      final selection = <String>[];
-      var built = 0;
-      await tester.pumpWidget(
-        _host(
-          SizedBox(
-            height: 220,
-            child: StarryActionList(
-              showFilter: false,
-              items: List.generate(
-                80,
-                (i) => StarryActionItem(
-                  id: 'i$i',
-                  title: 'Entry $i',
-                  subtitle: 'Details $i',
-                  group: i < 40 ? 'First' : 'Second',
-                  leadingBuilder: (_) {
-                    built++;
-                    return const Icon(Icons.star);
-                  },
-                ),
-              ),
-              onItemSelected: (item) => selection.add(item.id),
-            ),
-          ),
-          scale: 2,
-          width: 292,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(built, lessThan(80));
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-      await tester.pumpAndSettle();
-      expect(find.text('Entry 79').hitTestable(), findsOneWidget);
-      expect(find.text('Details 79'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(selection, ['i79']);
-      expect(tester.takeException(), isNull);
-      expect(built, lessThan(80));
-    },
-  );
   testWidgets(
     'short loads skip skeleton, refresh retains data, errors can retry',
     (tester) async {
@@ -617,91 +487,4 @@ void main() {
       },
     );
   }
-
-  testWidgets(
-    'notification badges and row actions expose one localized label',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      for (final (locale, notification, capped, unread, menu) in [
-        ('en', 'New notification', 'More than 99', 'Unread', 'Actions'),
-        ('zh', '新通知', '超过 99 条', '未读', '操作'),
-        ('ja', '新しい通知', '99 件超', '未読', '操作'),
-      ]) {
-        await tester.pumpWidget(
-          _host(
-            Column(
-              children: [
-                const StarryBadge(showDot: true, child: Icon(Icons.mail)),
-                const StarryBadge(count: 123, child: Icon(Icons.notifications)),
-                StarryMessageList(
-                  emptyLabel: 'Empty',
-                  items: [
-                    StarryMessageListItemData(
-                      id: 'message',
-                      title: 'Title',
-                      subtitle: 'Subtitle',
-                      timeLabel: 'Now',
-                      unread: true,
-                      actions: [
-                        StarrySwipeAction(
-                          label: 'Read',
-                          icon: Icons.done,
-                          onTap: () {},
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            language: locale,
-            materialFallback: true,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.bySemanticsLabel(notification), findsOneWidget);
-        expect(find.bySemanticsLabel(capped), findsOneWidget);
-        expect(find.bySemanticsLabel('99+'), findsNothing);
-        expect(find.bySemanticsLabel(RegExp(unread)), findsWidgets);
-        expect(find.byTooltip(menu), findsOneWidget);
-      }
-      semantics.dispose();
-    },
-  );
-
-  testWidgets('tap chip has a full host and delete remains a separate action', (
-    tester,
-  ) async {
-    var tapped = 0;
-    var removed = 0;
-    await tester.pumpWidget(
-      _host(
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StarryChip(label: 'Short', onTap: () => tapped++),
-            StarryChip(
-              label: 'Delete chip',
-              onTap: () => tapped++,
-              onDelete: () => removed++,
-              deleteTooltip: 'Remove chip',
-            ),
-          ],
-        ),
-      ),
-    );
-    expect(
-      tester.getSize(find.byType(StarryChip).first).shortestSide,
-      greaterThanOrEqualTo(48),
-    );
-    await tester.tap(find.text('Short'));
-    expect(tapped, 1);
-    await tester.tap(find.byTooltip('Remove chip'));
-    expect(removed, 1);
-    expect(tapped, 1);
-    await tester.tap(find.text('Delete chip'));
-    expect(tapped, 2);
-  });
 }

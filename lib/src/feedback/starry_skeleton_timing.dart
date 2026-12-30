@@ -36,7 +36,6 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
   Timer? _appearTimer;
   Timer? _minShowTimer;
   Duration? _skeletonShownAt;
-  int _showGeneration = 0;
   bool _showSkeleton = false;
   bool _hasShownContentOnce = false;
 
@@ -109,17 +108,8 @@ mixin StarrySkeletonTiming<T extends StatefulWidget> on State<T> {
       _appearTimer = Timer(_appearDelay, () {
         if (!mounted) return;
         if (!skeletonIsLoading || skeletonError != null) return;
-        final generation = ++_showGeneration;
         setState(() {
           _showSkeleton = true;
-          _skeletonShownAt = null;
-        });
-        // The Timer can fire between frames. Its current frame timestamp is
-        // the previous frame, not the first actually visible skeleton frame.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !_showSkeleton || generation != _showGeneration) {
-            return;
-          }
           _skeletonShownAt =
               WidgetsBinding.instance.currentSystemFrameTimeStamp;
         });

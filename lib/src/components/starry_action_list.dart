@@ -9,27 +9,6 @@ import '../inputs/starry_switch.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_action_item.dart';
 
-// All row extents are already known, including section headers. Supplying their
-// exact sum prevents the framework's average-of-mounted-rows estimate from
-// clamping keyboard reveal to an earlier row in a mixed-height lazy menu.
-class _ActionRowsDelegate extends SliverChildBuilderDelegate {
-  const _ActionRowsDelegate(
-    super.builder, {
-    required super.childCount,
-    required this.extent,
-  });
-
-  final double extent;
-
-  @override
-  double estimateMaxScrollOffset(
-    int firstIndex,
-    int lastIndex,
-    double leadingScrollOffset,
-    double trailingScrollOffset,
-  ) => extent;
-}
-
 /// External keyboard driver for a [StarryActionList] that renders without its
 /// own focus (external-filter mode, e.g. the chat composer drives navigation).
 ///
@@ -347,32 +326,29 @@ class _StarryActionListState extends State<StarryActionList> {
                 ? _buildEmpty(context, t)
                 : Listener(
                     onPointerDown: (_) => _clearKeyboardHighlight(),
-                    child: ListView.custom(
+                    child: ListView.builder(
                       controller: _scrollController,
                       shrinkWrap: true,
                       padding: EdgeInsets.symmetric(vertical: t.spacing.s1),
+                      itemCount: rows.length,
                       itemExtentBuilder: (index, _) =>
                           index < rows.length ? rows[index].height : null,
-                      childrenDelegate: _ActionRowsDelegate(
-                        (context, index) {
-                          final row = rows[index];
-                          final item = row.item;
-                          if (item == null) {
-                            return _buildGroupHeader(context, t, row.title!);
-                          }
-                          return KeyedSubtree(
-                            key: ValueKey(item.id),
-                            child: _buildRow(
-                              context,
-                              t,
-                              item,
-                              focused: !item.disabled && item.id == _activeId,
-                            ),
-                          );
-                        },
-                        childCount: rows.length,
-                        extent: offset - t.spacing.s1,
-                      ),
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        final item = row.item;
+                        if (item == null) {
+                          return _buildGroupHeader(context, t, row.title!);
+                        }
+                        return KeyedSubtree(
+                          key: ValueKey(item.id),
+                          child: _buildRow(
+                            context,
+                            t,
+                            item,
+                            focused: !item.disabled && item.id == _activeId,
+                          ),
+                        );
+                      },
                     ),
                   ),
           ),

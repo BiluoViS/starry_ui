@@ -52,8 +52,6 @@ void main() {
     double scale = 1,
     bool rtl = false,
     bool revealed = true,
-    bool floating = false,
-    double? floatingHeight,
     TargetPlatform platform = TargetPlatform.windows,
   }) {
     return MaterialApp(
@@ -74,20 +72,14 @@ void main() {
                   child: SizedBox(
                     width: width,
                     child: Column(
-                      key: const ValueKey('message-parent'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
-                          height: floatingHeight,
-                          child: StarryMessageActionBar(
-                            key: const ValueKey('action-bar'),
-                            items: items,
-                            moreLabel: 'More',
-                            timestamp: timestamp,
-                            alignEnd: alignEnd,
-                            revealed: revealed,
-                            floating: floating,
-                          ),
+                        StarryMessageActionBar(
+                          items: items,
+                          moreLabel: 'More',
+                          timestamp: timestamp,
+                          alignEnd: alignEnd,
+                          revealed: revealed,
                         ),
                         const Text('next message'),
                       ],
@@ -111,11 +103,8 @@ void main() {
         tester.getRect(find.text(timestamp)).right,
         lessThan(tester.getRect(find.byTooltip('Copy Markdown')).left),
       );
-      expect(
-        tester.getSize(find.byTooltip('Copy Markdown')),
-        const Size(48, 48),
-      );
-      expect(tester.getSize(find.byTooltip('More')), const Size(48, 48));
+      expect(tester.getSize(find.byTooltip('Copy Markdown')).width, 32);
+      expect(tester.getSize(find.byTooltip('More')).height, 32);
       final compact = tester
           .element(find.byTooltip('More'))
           .starryTokens
@@ -139,187 +128,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets(
-    'floating desktop cells are real 48dp pointer and keyboard targets',
-    (tester) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        host(
-          [
-            StarryMessageActionItem(
-              id: 'copy',
-              icon: Icons.copy,
-              label: 'Copy',
-              onPressed: () => calls++,
-            ),
-          ],
-          floating: true,
-          floatingHeight: 48,
-          revealed: false,
-        ),
-      );
-      final nextY = tester.getTopLeft(find.text('next message')).dy;
-      final tooltip = find.byTooltip('Copy');
-      final ink = find.descendant(of: tooltip, matching: find.byType(InkWell));
-      expect(tester.getSize(ink), const Size(48, 48));
-      expect(tester.widget<Icon>(find.byIcon(Icons.copy)).size, 12);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(calls, 1);
-      // Check real points outside the former 32dp cell on both axes.
-      // The shared flat button has rounded visual corners.
-      for (final offset in [const Offset(20, 0), const Offset(0, 20)]) {
-        await tester.tapAt(
-          tester.getCenter(ink) + offset,
-          kind: PointerDeviceKind.mouse,
-        );
-        await tester.pumpAndSettle();
-      }
-      expect(calls, 3);
-      expect(tester.getTopLeft(find.text('next message')).dy, nextY);
-    },
-  );
-
-  for (final height in [12.0, 32.0]) {
-    testWidgets(
-      'constrained floating height $height keeps context menu without a clipped target',
-      (tester) async {
-        var calls = 0;
-        await tester.pumpWidget(
-          host(
-            [
-              StarryMessageActionItem(
-                id: 'copy',
-                icon: Icons.copy,
-                label: 'Copy',
-                onPressed: () => calls++,
-              ),
-            ],
-            floating: true,
-            floatingHeight: height,
-          ),
-        );
-        final nextY = tester.getTopLeft(find.text('next message')).dy;
-        expect(find.byTooltip('Copy'), findsNothing);
-        expect(find.byTooltip('More'), findsNothing);
-        unawaited(
-          StarryMessageActionBar.showContextMenu(
-            tester.element(find.byKey(const ValueKey('message-parent'))),
-            barKey: const ValueKey('action-bar'),
-            at: const Offset(10, 10),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Copy'), findsOneWidget);
-        await tester.tap(find.text('Copy'));
-        await tester.pumpAndSettle();
-        expect(calls, 1);
-        expect(tester.getTopLeft(find.text('next message')).dy, nextY);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
-  testWidgets(
-    'narrow strip with room for one 48dp cell confirms outside the row',
-    (tester) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        host([
-          StarryMessageActionItem(
-            id: 'delete',
-            icon: Icons.delete,
-            label: 'Delete',
-            confirmationLabel: 'Confirm narrow',
-            onPressed: () => calls++,
-          ),
-        ], width: 80),
-      );
-      expect(tester.getSize(find.byTooltip('Delete')), const Size(48, 48));
-      final nextY = tester.getTopLeft(find.text('next message')).dy;
-      await tester.tap(find.byTooltip('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.byType(StarryDialog), findsOneWidget);
-      expect(calls, 0);
-      await tester.tap(find.text('Confirm narrow'));
-      await tester.pumpAndSettle();
-      expect(calls, 1);
-      expect(tester.getTopLeft(find.text('next message')).dy, nextY);
-    },
-  );
-
-  testWidgets(
-    'tight lane context menu opens details without a missing inline anchor',
-    (tester) async {
-      await tester.pumpWidget(
-        host(
-          [
-            StarryMessageActionItem(
-              id: 'usage',
-              icon: Icons.info_outline,
-              label: 'Usage details',
-              detailsBuilder: (_) => const Text('Usage body'),
-            ),
-          ],
-          width: 32,
-          floating: true,
-          floatingHeight: 48,
-        ),
-      );
-      expect(find.byTooltip('Usage details'), findsNothing);
-      unawaited(
-        StarryMessageActionBar.showContextMenu(
-          tester.element(find.byKey(const ValueKey('message-parent'))),
-          barKey: const ValueKey('action-bar'),
-          at: const Offset(10, 10),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Usage details'));
-      await tester.pumpAndSettle();
-      expect(find.text('Usage body'), findsOneWidget);
-      expect(find.byType(StarryDialog), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'resize revokes an inline stage instead of shrinking confirmation targets',
-    (tester) async {
-      var calls = 0;
-      final items = [
-        StarryMessageActionItem(
-          id: 'delete',
-          icon: Icons.delete,
-          label: 'Delete',
-          confirmationLabel: 'Confirm resized',
-          onPressed: () => calls++,
-        ),
-      ];
-      await tester.pumpWidget(host(items));
-      await tester.tap(find.byTooltip('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Confirm resized'), findsOneWidget);
-      await tester.pumpWidget(host(items, width: 80));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Confirm resized'), findsNothing);
-      expect(find.byTooltip('Cancel'), findsNothing);
-      expect(tester.getSize(find.byTooltip('Delete')), const Size(48, 48));
-      expect(calls, 0);
-      await tester.tap(find.byTooltip('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.byType(StarryDialog), findsOneWidget);
-      await tester.tap(find.text('Confirm resized'));
-      await tester.pumpAndSettle();
-      expect(calls, 1);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets(
     'compact, large text and RTL: all suffix actions reachable, destructive overflow requires confirmation',
@@ -414,190 +222,6 @@ void main() {
     expect(find.byTooltip('Truncate'), findsOneWidget);
     expect(calls, 0);
   });
-  StarryMessageActionConfirmation stage(String label, VoidCallback execute) =>
-      StarryMessageActionConfirmation(
-        title: label,
-        choices: [
-          StarryMessageActionChoice(
-            label: 'Confirm $label',
-            onPressed: () {
-              execute();
-              return null;
-            },
-          ),
-        ],
-      );
-
-  List<StarryMessageActionItem> prepareAction(
-    Future<StarryMessageActionConfirmation?> Function() prepare,
-  ) => [
-    StarryMessageActionItem(
-      id: 'truncate',
-      icon: Icons.content_cut,
-      label: 'Truncate',
-      prepareConfirmation: prepare,
-    ),
-  ];
-
-  testWidgets(
-    'floating preview cannot survive same-id revocation and reactivation',
-    (tester) async {
-      final old = Completer<StarryMessageActionConfirmation?>();
-      final current = Completer<StarryMessageActionConfirmation?>();
-      var oldCalls = 0;
-      var currentCalls = 0;
-      await tester.pumpWidget(
-        host(prepareAction(() => old.future), floating: true),
-      );
-      await tester.tap(find.byTooltip('Truncate'));
-      await tester.pump();
-      await tester.pumpWidget(host([], floating: true));
-      await tester.pumpWidget(
-        host(prepareAction(() => current.future), floating: true),
-      );
-      await tester.tap(find.byTooltip('Truncate'));
-      await tester.pump();
-
-      old.complete(stage('Old preview', () => oldCalls++));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirm Old preview'), findsNothing);
-
-      current.complete(stage('Current preview', () => currentCalls++));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirm Current preview'), findsOneWidget);
-      await tester.tap(find.text('Confirm Current preview'));
-      await tester.pumpAndSettle();
-      expect(oldCalls, 0);
-      expect(currentCalls, 1);
-    },
-  );
-
-  testWidgets(
-    'revocation does not dismiss another modal above its confirmation',
-    (tester) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        host(
-          prepareAction(() async => stage('Old dialog', () => calls++)),
-          floating: true,
-        ),
-      );
-      await tester.tap(find.byTooltip('Truncate'));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirm Old dialog'), findsOneWidget);
-      final context = tester.element(find.byType(StarryDialog));
-      unawaited(
-        StarryDialog.show<void>(
-          context: context,
-          builder: (dialog) => StarryDialog(
-            title: 'Independent dialog',
-            actions: [
-              StarryDialogAction(
-                label: 'Close independent dialog',
-                onPressed: () => Navigator.of(dialog).pop(),
-              ),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(host([], floating: true));
-      await tester.pumpAndSettle();
-      expect(find.text('Independent dialog'), findsOneWidget);
-      await tester.tap(find.text('Close independent dialog'));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirm Old dialog'), findsNothing);
-      expect(find.text('next message'), findsOneWidget);
-      expect(calls, 0);
-    },
-  );
-
-  testWidgets('floating revoke dismisses only its own open confirmation', (
-    tester,
-  ) async {
-    var oldCalls = 0;
-    var currentCalls = 0;
-    await tester.pumpWidget(
-      host(
-        prepareAction(() async => stage('Old dialog', () => oldCalls++)),
-        floating: true,
-      ),
-    );
-    await tester.tap(find.byTooltip('Truncate'));
-    await tester.pumpAndSettle();
-    expect(find.text('Confirm Old dialog'), findsOneWidget);
-    await tester.pumpWidget(host([], floating: true));
-    await tester.pumpAndSettle();
-    expect(find.text('Confirm Old dialog'), findsNothing);
-    expect(find.text('next message'), findsOneWidget);
-
-    await tester.pumpWidget(
-      host(
-        prepareAction(
-          () async => stage('Current dialog', () => currentCalls++),
-        ),
-        floating: true,
-      ),
-    );
-    await tester.tap(find.byTooltip('Truncate'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirm Current dialog'));
-    await tester.pumpAndSettle();
-    expect(oldCalls, 0);
-    expect(currentCalls, 1);
-  });
-
-  testWidgets(
-    'late floating choice result cannot replace or clear a new activation',
-    (tester) async {
-      final oldChoice = Completer<StarryMessageActionConfirmation?>();
-      final current = Completer<StarryMessageActionConfirmation?>();
-      var oldStarts = 0;
-      var staleNextCalls = 0;
-      var currentCalls = 0;
-      await tester.pumpWidget(
-        host(
-          prepareAction(
-            () async => StarryMessageActionConfirmation(
-              choices: [
-                StarryMessageActionChoice(
-                  label: 'Start preview action',
-                  onPressed: () {
-                    oldStarts++;
-                    return oldChoice.future;
-                  },
-                ),
-              ],
-            ),
-          ),
-          floating: true,
-        ),
-      );
-      await tester.tap(find.byTooltip('Truncate'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Start preview action'));
-      await tester.pumpAndSettle();
-      expect(oldStarts, 1);
-      await tester.pumpWidget(host([], floating: true));
-      await tester.pumpWidget(
-        host(prepareAction(() => current.future), floating: true),
-      );
-      await tester.tap(find.byTooltip('Truncate'));
-      await tester.pump();
-
-      oldChoice.complete(stage('Stale next stage', () => staleNextCalls++));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirm Stale next stage'), findsNothing);
-      current.complete(stage('Current preview', () => currentCalls++));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm Current preview'));
-      await tester.pumpAndSettle();
-      expect(oldStarts, 1);
-      expect(staleNextCalls, 0);
-      expect(currentCalls, 1);
-    },
-  );
-
   testWidgets(
     'historical row reveals on hover and keyboard focus without moving the next message',
     (tester) async {

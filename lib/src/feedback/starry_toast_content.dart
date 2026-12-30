@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/control_ink.dart';
 import '../theme/starry_tokens.dart';
 import 'starry_inline_notice.dart';
 
@@ -33,22 +32,6 @@ class StarryToastContent extends StatelessWidget {
       ),
       StarryNoticeTone.info => (Icons.info_rounded, t.semantic.info),
     };
-    final fill = colors.inverseSurface.withValues(alpha: .9);
-    // The toast is translucent and may be over media or any host surface.
-    // Test contrast against the extreme backdrop toward the inverse text ink.
-    final backdrop =
-        colors.onInverseSurface.computeLuminance() >
-            colors.inverseSurface.computeLuminance()
-        ? Colors.white
-        : Colors
-              .black; // hardcode-allow: mathematical backdrop bound only, never painted
-    final paintedBackground = Color.alphaBlend(fill, backdrop);
-    final readableIcon = t.semantic.readableOn(
-      iconColor,
-      paintedBackground,
-      toward: colors.onInverseSurface,
-      minimumContrast: 3,
-    );
     return Semantics(
       liveRegion: true,
       label: message,
@@ -59,7 +42,7 @@ class StarryToastContent extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 560),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: fill,
+              color: colors.inverseSurface.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(t.radius.full),
               boxShadow: t.elevation.level2,
             ),
@@ -71,11 +54,7 @@ class StarryToastContent extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: t.controlMetrics.iconMd,
-                    color: readableIcon,
-                  ),
+                  Icon(icon, size: t.controlMetrics.iconMd, color: iconColor),
                   SizedBox(width: t.spacing.s2),
                   Flexible(
                     child: Text(

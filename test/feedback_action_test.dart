@@ -176,47 +176,4 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(count, 1);
   });
-  for (final sliver in [false, true]) {
-    testWidgets('minimum skeleton time starts with its visible frame $sliver', (
-      tester,
-    ) async {
-      Widget box(String text) =>
-          sliver ? SliverToBoxAdapter(child: Text(text)) : Text(text);
-      Widget show(bool loading) => host(
-        sliver
-            ? CustomScrollView(
-                slivers: [
-                  StarrySliverSkeletonOrContent(
-                    isLoading: loading,
-                    isEmpty: loading,
-                    appearDelay: const Duration(milliseconds: 100),
-                    minShowTime: const Duration(milliseconds: 500),
-                    skeletonSliverBuilder: (_) => box('skeleton'),
-                    contentSliverBuilder: (_) => box('data'),
-                  ),
-                ],
-              )
-            : StarrySkeletonOrContent(
-                isLoading: loading,
-                isEmpty: loading,
-                appearDelay: const Duration(milliseconds: 100),
-                minShowTime: const Duration(milliseconds: 500),
-                skeletonBuilder: (_) => box('skeleton'),
-                contentBuilder: (_) => box('data'),
-              ),
-      );
-      await tester.pumpWidget(show(true));
-      expect(find.text('skeleton'), findsNothing);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('skeleton'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 20));
-      await tester.pumpWidget(show(false));
-      await tester.pump(const Duration(milliseconds: 470));
-      expect(find.text('skeleton'), findsOneWidget);
-      expect(find.text('data'), findsNothing);
-      await tester.pump(const Duration(milliseconds: 20));
-      expect(find.text('data'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-  }
 }

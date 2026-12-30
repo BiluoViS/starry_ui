@@ -91,8 +91,8 @@ class StarrySideNavigationRail extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor ?? t.semantic.surface,
         border: showTrailingBorder
-            ? BorderDirectional(
-                end: BorderSide(
+            ? Border(
+                right: BorderSide(
                   color: t.semantic.border,
                   width: t.controlMetrics.borderThin,
                 ),

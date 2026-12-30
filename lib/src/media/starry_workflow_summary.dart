@@ -108,52 +108,15 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
     }
   }
 
-  List<Widget> _level(
-    List<StarryWorkflowStep> steps,
-    _TimelineTrack track, {
-    bool? expanded,
-  }) {
-    final visibleIndices = [
-      for (var i = 0; i < steps.length; i++)
-        if (expanded != false || steps[i].keepVisible) i,
-    ];
-    final positions = {
-      for (var i = 0; i < visibleIndices.length; i++) visibleIndices[i]: i,
-    };
-    Widget buildRow(int i) {
-      final position = positions[i];
-      final previous = position == null
-          ? i - 1
-          : position > 0
-          ? visibleIndices[position - 1]
-          : -1;
-      final next = position == null
-          ? i + 1
-          : position + 1 < visibleIndices.length
-          ? visibleIndices[position + 1]
-          : steps.length;
-      final step = steps[i];
-      Widget child() => _row(
-        step,
+  List<Widget> _level(List<StarryWorkflowStep> steps, _TimelineTrack track) => [
+    for (var i = 0; i < steps.length; i++)
+      _row(
+        steps[i],
         track: track,
-        before: previous >= 0 && steps[previous].content == null,
-        after: next < steps.length && steps[next].content == null,
-      );
-      if (expanded == null) return child();
-      final visible = position != null;
-      return _StepDetailReveal(
-        key: step.id == null ? null : ValueKey(step.id),
-        expanded: visible,
-        // Rows arriving in an already-open group mount immediately. In
-        // particular, the leaf's GlobalKey must be available in the same frame
-        // when it moves from the original timeline into a new group.
-        initiallyExpanded: visible,
-        detailsBuilder: (_) => child(),
-      );
-    }
-
-    return [for (var i = 0; i < steps.length; i++) buildRow(i)];
-  }
+        before: i > 0 && steps[i - 1].content == null,
+        after: i + 1 < steps.length && steps[i + 1].content == null,
+      ),
+  ];
 
   Widget _row(
     StarryWorkflowStep step, {
@@ -166,8 +129,7 @@ class _StarryWorkflowSummaryState extends State<StarryWorkflowSummary> {
       step,
       key: id == null ? null : _rowKeys.putIfAbsent(id, GlobalKey.new),
       track: track,
-      buildLevel: (children, expanded) =>
-          _level(children, track, expanded: expanded),
+      buildLevel: (children) => _level(children, track),
       linkBefore: before,
       linkAfter: after,
       openOnRegroup: _groupsToOpen.remove(id),
@@ -412,8 +374,7 @@ class _TimelineRow extends StatefulWidget {
   });
   final StarryWorkflowStep step;
   final _TimelineTrack track;
-  final List<Widget> Function(List<StarryWorkflowStep>, bool expanded)
-  buildLevel;
+  final List<Widget> Function(List<StarryWorkflowStep>) buildLevel;
   final bool linkBefore, linkAfter;
   final bool openOnRegroup;
   @override
@@ -493,7 +454,10 @@ class _TimelineRowState extends State<_TimelineRow> {
       constraints: BoxConstraints(minHeight: headerHeight),
       child: Align(alignment: AlignmentDirectional.centerStart, child: title),
     );
-    final descendants = widget.buildLevel(step.children, _open);
+    final descendants = widget.buildLevel([
+      for (final child in step.children)
+        if (_open || child.keepVisible) child,
+    ]);
     final body = Padding(
       padding: EdgeInsets.only(bottom: t.spacing.s1),
       child: Column(
@@ -577,15 +541,12 @@ class _TimelineRowState extends State<_TimelineRow> {
 /// pointer targets or keyboard focus and is not built until it opens.
 class _StepDetailReveal extends StatelessWidget {
   const _StepDetailReveal({
-    super.key,
     required this.expanded,
     required this.detailsBuilder,
-    this.initiallyExpanded = false,
   });
 
   final bool expanded;
   final WidgetBuilder detailsBuilder;
-  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -597,10 +558,7 @@ class _StepDetailReveal extends StatelessWidget {
           : const SizedBox.shrink();
     }
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(
-        begin: initiallyExpanded ? 1 : 0,
-        end: expanded ? 1 : 0,
-      ),
+      tween: Tween<double>(begin: 0, end: expanded ? 1 : 0),
       duration: motion.durationShort,
       curve: motion.easingStandard,
       builder: (context, progress, child) {

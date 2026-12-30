@@ -12,12 +12,9 @@ class StarrySettingsLayout extends StatelessWidget {
   /// Keep the caller's ListView, CustomScrollView or sliver tree as the
   /// only scroll owner. Apply the inset to ListView.padding or SliverPadding.
   const StarrySettingsLayout.viewport({
-    required Widget Function(BuildContext, EdgeInsets) builder,
-    Key? key,
-  }) : this._viewport(builder, key: key);
-
-  const StarrySettingsLayout._viewport(this._builder, {super.key})
-    : child = null;
+    required Widget Function(BuildContext, EdgeInsets) this._builder,
+    super.key,
+  }) : child = null;
   final Widget? child;
   final Widget Function(BuildContext, EdgeInsets)? _builder;
   @override

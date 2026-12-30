@@ -56,14 +56,7 @@ Future<void> main() async {
       jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
           as Map<String, dynamic>;
   final sdk = Directory.fromUri(Uri.parse(config['flutterRoot'] as String));
-  final tempRoot = Directory(Directory.systemTemp.resolveSymbolicLinksSync());
-  final temp = tempRoot.createTempSync('starry-ui-web-');
-  final ownedPath = temp.resolveSymbolicLinksSync();
-  if (Directory(ownedPath).parent.path != tempRoot.path) {
-    throw StateError(
-      'The web test scratch must be a direct child of system temp.',
-    );
-  }
+  final temp = Directory.systemTemp.createTempSync('starry-ui-web-');
   try {
     for (final entry in [
       'lib',
@@ -89,15 +82,6 @@ Future<void> main() async {
     ]);
     if (exitCode == 0) exitCode = await _flutter(temp, args);
   } finally {
-    // Only retire the exact regular directory this invocation created.
-    if (FileSystemEntity.typeSync(temp.path, followLinks: false) !=
-            FileSystemEntityType.directory ||
-        temp.resolveSymbolicLinksSync() != ownedPath ||
-        Directory(ownedPath).parent.path != tempRoot.path) {
-      throw StateError(
-        'The web test scratch identity changed; not deleting it.',
-      );
-    }
-    await Directory(ownedPath).delete(recursive: true);
+    await temp.delete(recursive: true);
   }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/control_ink.dart';
 import '../theme/starry_tokens.dart';
 
 /// Visual variants supported by [StarryIconButton].
@@ -168,13 +167,7 @@ class StarryIconButton extends StatelessWidget {
       case StarryIconButtonVariant.outlined:
         return (s.textSecondary, s.surface, s.borderStrong);
       case StarryIconButtonVariant.flat:
-        return (
-          selected
-              ? s.readableOn(s.brand, s.surface, minimumContrast: 3)
-              : s.textSecondary,
-          null,
-          null,
-        );
+        return (selected ? s.brand : s.textSecondary, null, null);
     }
   }
 }

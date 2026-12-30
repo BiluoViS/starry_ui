@@ -64,7 +64,6 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   late final AnimationController _controller;
   late Animation<double> _animation;
   double _dragExtent = 0;
-  StarrySwipeAction? _pendingAction;
 
   double get _maxDrag => widget.actions.length * widget.actionWidth;
   bool get _isSwipeEnabled => widget.actions.isNotEmpty;
@@ -82,28 +81,13 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   }
 
   @override
-  void didUpdateWidget(StarrySwipeable oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final pending = _pendingAction;
-    final revoked = pending != null && !widget.actions.contains(pending);
-    final extentChanged =
-        oldWidget.actions.length * oldWidget.actionWidth != _maxDrag;
-    if (!revoked && !extentChanged) return;
-    // A live action change invalidates an in-flight close and dispatch.
-    _controller.stop();
-    _pendingAction = null;
-    _dragExtent = revoked ? 0 : _dragExtent.clamp(-_maxDrag, 0.0);
-    _animation = AlwaysStoppedAnimation<double>(_dragExtent);
-  }
-
-  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
-    if (!_isSwipeEnabled || _pendingAction != null) {
+    if (!_isSwipeEnabled) {
       return;
     }
     setState(() {
@@ -119,7 +103,7 @@ class _StarrySwipeableState extends State<StarrySwipeable>
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    if (!_isSwipeEnabled || _pendingAction != null) {
+    if (!_isSwipeEnabled) {
       return;
     }
     final shouldOpen =
@@ -137,18 +121,12 @@ class _StarrySwipeableState extends State<StarrySwipeable>
     _controller.forward(from: 0);
   }
 
-  void _closeAndAction(StarrySwipeAction action) {
-    if (_pendingAction != null || !widget.actions.contains(action)) return;
-    _pendingAction = action;
+  void _closeAndAction(VoidCallback action) {
     _animation = Tween<double>(
       begin: _dragExtent,
       end: 0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _controller.forward(from: 0).then((_) {
-      if (!mounted || !identical(_pendingAction, action)) return;
-      _pendingAction = null;
-      if (widget.actions.contains(action)) action.onTap();
-    });
+    _controller.forward(from: 0).then((_) => action());
   }
 
   @override
@@ -256,11 +234,11 @@ class _StarrySwipeableState extends State<StarrySwipeable>
         button: true,
         label: action.label,
         excludeSemantics: true,
-        onTap: () => _closeAndAction(action),
+        onTap: () => _closeAndAction(action.onTap),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            onTap: () => _closeAndAction(action),
+            onTap: () => _closeAndAction(action.onTap),
             child: Padding(
               padding: widget.actionPadding ?? EdgeInsets.zero,
               child: block,

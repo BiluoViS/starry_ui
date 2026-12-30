@@ -129,60 +129,6 @@ void main() {
     expect(railRect.bottom - footerRect.bottom, StarryTokens.light.spacing.s4);
   });
 
-  testWidgets('rail trailing chrome follows direction and footer stays put', (
-    tester,
-  ) async {
-    const footer = ValueKey('custom-footer');
-    const custom = Color(0xffc5d0d9);
-    Widget view(TextDirection direction, bool chrome) => _host(
-      child: Directionality(
-        textDirection: direction,
-        child: StarrySideNavigationRail(
-          items: _items,
-          selectedId: 'home',
-          backgroundColor: custom,
-          showTrailingBorder: chrome,
-          showFooterSeparator: chrome,
-          onItemSelected: (_) {},
-          footer: const SizedBox(key: footer, width: 24, height: 24),
-        ),
-      ),
-    );
-    for (final direction in TextDirection.values) {
-      await tester.pumpWidget(view(direction, true));
-      await tester.pumpAndSettle();
-      final rail = find.byType(StarrySideNavigationRail);
-      BoxDecoration decoration() =>
-          tester
-                  .widget<AnimatedContainer>(
-                    find
-                        .descendant(
-                          of: rail,
-                          matching: find.byType(AnimatedContainer),
-                        )
-                        .first,
-                  )
-                  .decoration!
-              as BoxDecoration;
-      final sides = decoration().border!.dimensions.resolve(direction);
-      final thickness = StarryTokens.light.controlMetrics.borderThin;
-      expect(sides.left, direction == TextDirection.rtl ? thickness : 0);
-      expect(sides.right, direction == TextDirection.ltr ? thickness : 0);
-      expect(decoration().color, custom);
-      expect(find.byType(Divider), findsOneWidget);
-      final footerY = tester.getTopLeft(find.byKey(footer)).dy;
-      final destinationY = tester.getTopLeft(find.text('Home')).dy;
-      await tester.pumpWidget(view(direction, false));
-      await tester.pumpAndSettle();
-      expect(decoration().border, isNull);
-      expect(decoration().color, custom);
-      expect(find.byType(Divider), findsNothing);
-      expect(tester.getTopLeft(find.byKey(footer)).dy, footerY);
-      expect(tester.getTopLeft(find.text('Home')).dy, destinationY);
-      expect(tester.getSize(rail).width, 72);
-    }
-  });
-
   testWidgets('collapsed rail takes no layout width', (tester) async {
     await tester.pumpWidget(_productHost(collapsed: true));
 

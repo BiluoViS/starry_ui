@@ -331,46 +331,17 @@ void main() {
     });
   }
   for (final dark in [false, true]) {
-    testWidgets(
-      'flat and radio active glyphs remain readable and hit-testable',
-      (tester) async {
-        final t = dark ? StarryTokens.dark : StarryTokens.light;
-        var taps = 0;
-        for (final radio in [false, true]) {
-          await tester.pumpWidget(
-            host(
-              radio
-                  ? StarryIconButton.radio(
-                      tooltip: 'Checked',
-                      selected: true,
-                      onPressed: () => taps++,
-                    )
-                  : StarryIconButton(
-                      icon: Icons.check,
-                      tooltip: 'Checked',
-                      variant: StarryIconButtonVariant.flat,
-                      selected: true,
-                      onPressed: () => taps++,
-                    ),
-              dark: dark,
-            ),
-          );
-          await tester.pumpAndSettle();
-          final finder = find.byType(StarryIconButton);
-          final glyph = tester.widget<Icon>(
-            find.descendant(of: finder, matching: find.byType(Icon)),
-          );
-          expect(
-            ratio(glyph.color!, t.semantic.surface),
-            greaterThanOrEqualTo(3),
-          );
-          expect(tester.getSize(finder).shortestSide, greaterThanOrEqualTo(48));
-          expect(find.bySemanticsLabel('Checked'), findsOneWidget);
-          await tester.tap(finder);
-        }
-        expect(taps, 2);
-      },
-    );
+    testWidgets('base code theme $dark', (tester) async {
+      final theme = dark ? AppTheme.dark() : AppTheme.light();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: StarryCodeBlock(code: 'print(1)')),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(theme.extension<StarryApplicationTokens>(), isNotNull);
+    });
   }
   for (final sliver in [false, true]) {
     testWidgets('time $sliver', (tester) async {
@@ -419,19 +390,6 @@ void main() {
       expect(done, 'data');
       expect(visible(), contains('error'));
       await tester.pumpWidget(const SizedBox.shrink());
-    });
-  }
-  for (final dark in [false, true]) {
-    testWidgets('base code theme $dark', (tester) async {
-      final theme = dark ? AppTheme.dark() : AppTheme.light();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: const Scaffold(body: StarryCodeBlock(code: 'print(1)')),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(theme.extension<StarryApplicationTokens>(), isNotNull);
     });
   }
   for (final form in [false, true]) {

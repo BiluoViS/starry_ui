@@ -83,19 +83,9 @@ class StarrySurface extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   borderRadius: radius,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: t.controlMetrics.minTouchTarget,
-                      minHeight: t.controlMetrics.minTouchTarget,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Padding(
-                        padding: padding ?? EdgeInsets.zero,
-                        child: child,
-                      ),
-                    ),
+                  child: Padding(
+                    padding: padding ?? EdgeInsets.zero,
+                    child: child,
                   ),
                 ),
               ),

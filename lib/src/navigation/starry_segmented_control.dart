@@ -38,7 +38,6 @@ class StarrySegmentedControl extends StatelessWidget {
   final Set<int> disabledIndices;
 
   /// Minimum control height. Defaults to `controlMetrics.controlHeight`.
-  /// It cannot reduce the full target below the shared minimum.
   final double? height;
 
   /// Outer border color. Defaults to `semantic.brand`.
@@ -61,10 +60,7 @@ class StarrySegmentedControl extends StatelessWidget {
     final t = Theme.of(context).extension<StarryTokens>()!;
     final s = t.semantic;
 
-    final effectiveHeight = (height ?? t.controlMetrics.controlHeight).clamp(
-      t.controlMetrics.minTouchTarget,
-      double.infinity,
-    );
+    final effectiveHeight = height ?? t.controlMetrics.controlHeight;
     final effectiveBorderColor = borderColor ?? s.brand;
     final effectiveSeparatorColor =
         separatorColor ?? s.brand.withValues(alpha: t.opacity.accentSurface);

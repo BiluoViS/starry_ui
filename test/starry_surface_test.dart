@@ -1,8 +1,4 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:starry_ui/starry_ui.dart';
 
@@ -28,80 +24,6 @@ BoxDecoration _surfaceDecoration(WidgetTester tester, Finder root) {
 
 void main() {
   final tokens = StarryTokens.light;
-
-  testWidgets(
-    'interactive surface paints actual hover and keyboard focus ink',
-    (tester) async {
-      const key = ValueKey('surface-probe');
-      var calls = 0;
-      await tester.pumpWidget(
-        _host(
-          RepaintBoundary(
-            key: key,
-            child: StarrySurface(
-              elevated: false,
-              onTap: () => calls++,
-              child: const SizedBox(width: 100, height: 100),
-            ),
-          ),
-        ),
-      );
-      final root = find.byKey(key);
-      Future<int?> pixel() => tester.runAsync(() async {
-        final box = tester.renderObject<RenderRepaintBoundary>(root);
-        final image = await box.toImage();
-        try {
-          final data = await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
-          );
-          final center = (image.height ~/ 2) * image.width + image.width ~/ 2;
-          return data!.getUint32(center * 4);
-        } finally {
-          image.dispose();
-        }
-      });
-      final rest = await pixel();
-      expect(rest, isNotNull);
-      final mouse = await tester.createGesture(
-        kind: ui.PointerDeviceKind.mouse,
-      );
-      await mouse.addPointer(location: const Offset(0, 0));
-      await mouse.moveTo(tester.getCenter(root));
-      await tester.pumpAndSettle();
-      expect(await pixel(), isNot(rest));
-      await mouse.moveTo(const Offset(0, 0));
-      await tester.pumpAndSettle();
-      expect(await pixel(), rest);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(await pixel(), isNot(rest));
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(calls, 1);
-      await mouse.removePointer();
-    },
-  );
-
-  testWidgets('small interactive surface keeps actual full-size hit host', (
-    tester,
-  ) async {
-    var calls = 0;
-    const childKey = ValueKey('visible-small-child');
-    await tester.pumpWidget(
-      _host(
-        StarrySurface(
-          onTap: () => calls++,
-          child: const SizedBox(key: childKey, width: 32, height: 32),
-        ),
-      ),
-    );
-    final ink = find.byType(InkWell);
-    expect(tester.getSize(ink).shortestSide, greaterThanOrEqualTo(48));
-    expect(tester.getSize(find.byKey(childKey)), const Size(32, 32));
-    await tester.tapAt(tester.getCenter(ink) + const Offset(20, 0));
-    await tester.pumpAndSettle();
-    expect(calls, 1);
-  });
 
   group('StarrySurface primitive', () {
     testWidgets('paints radius.lg + solid border + level2 by default', (

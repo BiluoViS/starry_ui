@@ -115,9 +115,6 @@ class StarryMessageActionBar extends StatefulWidget {
   final bool revealed;
 
   /// A bounded, out-of-flow strip must not expand into other content.
-  /// Give it a full target-sized lane. If the lane cannot fit a complete
-  /// interactive target, use [showContextMenu] on the enclosing message;
-  /// no clipped controls are exposed.
   final bool floating;
 
   /// A compact surface can retain a keyboard/context menu anchor only.
@@ -154,14 +151,9 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
   bool _focused = false;
   bool _menuOpen = false;
   String? _pending;
-  Object? _activation;
-  ModalRoute<StarryMessageActionChoice>? _floatingDialog;
   StarryMessageActionConfirmation? _confirmation;
   Object? _confirmationRequest;
   bool _submitting = false;
-  bool _targetsFit = true;
-  bool _inlineConfirmationFits = true;
-  bool _confirmationOutside = false;
   final _cancelFocus = FocusNode();
   final _details = MenuController();
   final _detailsKey = GlobalKey();
@@ -190,7 +182,6 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
 
   @override
   void dispose() {
-    _clearConfirmation();
     _overflow.dispose();
     _cancelFocus.dispose();
     super.dispose();
@@ -201,7 +192,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
     final item = _find(id);
     if (item == null || !item.enabled) return;
     if (item.detailsBuilder != null) {
-      if (widget.menuOnly || !_targetsFit) {
+      if (widget.menuOnly) {
         await StarryDialog.show<void>(
           context: context,
           builder: (dialog) => StarryDialog(
@@ -225,13 +216,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
     } else if (item.prepareConfirmation != null ||
         item.confirmationLabel != null) {
       _details.close();
-      final activation = Object();
-      final outside = widget.floating || !_inlineConfirmationFits;
-      setState(() {
-        _pending = id;
-        _activation = activation;
-        _confirmationOutside = outside;
-      });
+      setState(() => _pending = id);
       final prepare =
           item.prepareConfirmation ??
           () async {
@@ -249,104 +234,64 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
               ],
             );
           };
-      if (outside) {
+      if (widget.floating) {
         try {
-          await _confirmOutsideStrip(item, activation, prepare);
+          await _confirmOutsideStrip(item, prepare);
         } finally {
-          if (_isCurrentActivation(activation)) setState(_clearConfirmation);
+          if (mounted) setState(_clearConfirmation);
         }
       } else {
-        await _loadConfirmation(prepare, activation);
+        await _loadConfirmation(prepare);
       }
     } else {
       item.onPressed!();
     }
   }
 
-  // An action ID can be removed and reintroduced while an older preview is
-  // awaiting data or a dialog. Each activation owns its entire confirmation.
-  bool _isCurrentActivation(Object activation) =>
-      mounted && identical(_activation, activation);
-
-  void _dismissFloatingDialog(ModalRoute<StarryMessageActionChoice> route) {
-    // Revocation can arrive inside didUpdateWidget or dispose. Remove only the
-    // owned route, after the frame, never whichever route is currently on top.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (route.isActive) route.navigator?.removeRoute(route);
-    });
-  }
-
   Future<void> _confirmOutsideStrip(
     StarryMessageActionItem item,
-    Object activation,
     FutureOr<StarryMessageActionConfirmation?> Function() prepare,
   ) async {
     var stage = await prepare();
-    while (stage != null) {
-      if (!mounted || !_isCurrentActivation(activation)) return;
+    while (mounted && _pending == item.id && stage != null) {
+      if (!mounted) return;
       final visible = stage;
-      ModalRoute<StarryMessageActionChoice>? route;
       final choice = await StarryDialog.show<StarryMessageActionChoice>(
         context: context,
-        builder: (dialog) {
-          route = ModalRoute.of<StarryMessageActionChoice>(dialog);
-          if (!_isCurrentActivation(activation)) {
-            if (route != null) _dismissFloatingDialog(route!);
-            return const SizedBox.shrink();
-          }
-          _floatingDialog = route;
-          return StarryDialog(
-            title: visible.title ?? item.label,
-            message: visible.hint,
-            actions: [
+        builder: (dialog) => StarryDialog(
+          title: visible.title ?? item.label,
+          message: visible.hint,
+          actions: [
+            StarryDialogAction(
+              label: MaterialLocalizations.of(dialog).cancelButtonLabel,
+              onPressed: () => Navigator.of(dialog).pop(),
+            ),
+            for (final choice in visible.choices)
               StarryDialogAction(
-                label: MaterialLocalizations.of(dialog).cancelButtonLabel,
-                onPressed: () => Navigator.of(dialog).pop(),
+                label: choice.label,
+                destructive: choice.destructive,
+                onPressed: () => Navigator.of(dialog).pop(choice),
               ),
-              for (final choice in visible.choices)
-                StarryDialogAction(
-                  label: choice.label,
-                  destructive: choice.destructive,
-                  onPressed: () {
-                    if (_isCurrentActivation(activation)) {
-                      Navigator.of(dialog).pop(choice);
-                    }
-                  },
-                ),
-            ],
-          );
-        },
+          ],
+        ),
       );
-      if (identical(_floatingDialog, route)) _floatingDialog = null;
-      if (!_isCurrentActivation(activation) || choice == null) return;
-      setState(() => _submitting = true);
+      if (!mounted || _pending != item.id || choice == null) return;
       stage = await choice.onPressed();
-      if (_isCurrentActivation(activation)) {
-        setState(() => _submitting = false);
-      }
     }
   }
 
   void _clearConfirmation() {
-    final dialog = _floatingDialog;
-    _floatingDialog = null;
-    if (dialog != null) _dismissFloatingDialog(dialog);
-    _activation = null;
     _pending = null;
     _confirmation = null;
     _confirmationRequest = null;
     _submitting = false;
-    _confirmationOutside = false;
   }
 
   Future<void> _loadConfirmation(
-    FutureOr<StarryMessageActionConfirmation?> Function() load,
-    Object activation, {
+    FutureOr<StarryMessageActionConfirmation?> Function() load, {
     bool submitting = false,
   }) async {
-    if (!_isCurrentActivation(activation) || _confirmationRequest != null) {
-      return;
-    }
+    if (_confirmationRequest != null) return;
     final request = Object();
     setState(() {
       _confirmation = null;
@@ -358,8 +303,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
     try {
       next = await load();
     } finally {
-      if (_isCurrentActivation(activation) &&
-          identical(request, _confirmationRequest)) {
+      if (mounted && identical(request, _confirmationRequest)) {
         setState(() {
           if (next == null) {
             _clearConfirmation();
@@ -389,17 +333,6 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
               Icon(action.icon, key: ValueKey('msg_action_${action.id}')),
         ),
   ];
-
-  void _setMenuIds(Set<String> ids) {
-    _menuIds = ids;
-    if (!_menuOpen) return;
-    final epoch = ++_layoutEpoch;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _menuOpen && epoch == _layoutEpoch) {
-        _overflow.value = _surfaceItems();
-      }
-    });
-  }
 
   Future<void> _openMenu(
     BuildContext anchor, {
@@ -585,7 +518,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
         touchPlatform || MediaQuery.accessibleNavigationOf(context);
     final target = needsLargeTargets
         ? t.controlMetrics.heightXl
-        : t.controlMetrics.minTouchTarget;
+        : t.controlMetrics.heightXs;
     final compactGlyph = t.controlMetrics.compactMessageActionGlyph;
     final plainGlyph = needsLargeTargets
         ? t.controlMetrics.iconXs
@@ -626,34 +559,6 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                     ? constraints.maxWidth
                     : MediaQuery.sizeOf(context).width;
                 final gap = needsLargeTargets ? t.spacing.s2 : t.spacing.s0;
-                _targetsFit =
-                    width >= target &&
-                    (!constraints.hasBoundedHeight ||
-                        constraints.maxHeight >= target);
-                _inlineConfirmationFits =
-                    _targetsFit && width >= 2 * target + gap;
-                final activation = _activation;
-                if (!_inlineConfirmationFits &&
-                    activation != null &&
-                    !_confirmationOutside) {
-                  // A resize must never clip an already armed confirmation.
-                  // Invalidate the inline stage; the next activation can use
-                  // the independent modal instead.
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!_inlineConfirmationFits &&
-                        _isCurrentActivation(activation) &&
-                        !_confirmationOutside) {
-                      setState(_clearConfirmation);
-                    }
-                  });
-                  return SizedBox(height: _targetsFit ? target : 0);
-                }
-                if (!_targetsFit) {
-                  // The enclosing message remains the context-menu anchor.
-                  // A small external lane must not expose a clipped button.
-                  _setMenuIds(widget.items.map((item) => item.id).toSet());
-                  return const SizedBox.shrink();
-                }
                 final cancel = MaterialLocalizations.of(
                   context,
                 ).cancelButtonLabel;
@@ -665,7 +570,10 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                 final details = widget.items
                     .where((i) => i.detailsBuilder != null)
                     .firstOrNull;
-                final cellHeight = target;
+                final cellHeight =
+                    widget.floating && constraints.hasBoundedHeight
+                    ? math.min(target, constraints.maxHeight)
+                    : target;
                 Widget cell(double width, Widget child) =>
                     SizedBox(width: width, height: cellHeight, child: child);
                 Widget choiceButton(
@@ -683,31 +591,25 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                   ),
                   _labeled(
                     icon: Icons.check_rounded,
-                    text: choice.label,
+                    text: maxWidth >= target ? choice.label : null,
                     label: choice.label,
                     style: choice.destructive
                         ? style.copyWith(color: t.semantic.errorStrong)
                         : style,
-                    onPressed: activation == null
-                        ? null
-                        : () => unawaited(
-                            _loadConfirmation(
-                              choice.onPressed,
-                              activation,
-                              submitting: true,
-                            ),
-                          ),
+                    onPressed: () => unawaited(
+                      _loadConfirmation(choice.onPressed, submitting: true),
+                    ),
                   ),
                 );
-                if (_pending != null && !_confirmationOutside) {
-                  final cancelWidth = target;
-                  final okWidth = width - cancelWidth - gap;
+                if (_pending != null && !widget.floating) {
+                  final cancelWidth = math.min(target, width / 2);
+                  final okWidth = math.max(0.0, width - cancelWidth - gap);
                   if (choices.isNotEmpty) {
                     actions.add(choiceButton(choices.first, okWidth));
                   } else {
                     actions.add(
                       cell(
-                        target,
+                        math.min(target, okWidth),
                         Center(
                           child: SizedBox.square(
                             dimension: t.controlMetrics.iconSm,
@@ -725,13 +627,9 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                         label: cancel,
                         style: style,
                         focusNode: _cancelFocus,
-                        onPressed: _submitting || activation == null
+                        onPressed: _submitting
                             ? null
-                            : () {
-                                if (_isCurrentActivation(activation)) {
-                                  setState(_clearConfirmation);
-                                }
-                              },
+                            : () => setState(_clearConfirmation),
                       ),
                     ),
                   );
@@ -783,7 +681,15 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                     }
                     hidden.add(last.id);
                   }
-                  _setMenuIds(hidden);
+                  _menuIds = hidden;
+                  if (_menuOpen) {
+                    final epoch = ++_layoutEpoch;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && _menuOpen && epoch == _layoutEpoch) {
+                        _overflow.value = _surfaceItems();
+                      }
+                    });
+                  }
                   Widget? time;
                   if (stamp != null && stampWidth > 0) {
                     time = cell(
@@ -844,7 +750,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
                     );
                     actions.add(
                       cell(
-                        target,
+                        math.min(target, width),
                         details != null && hidden.contains(details.id)
                             ? _detailAnchor(more, details.detailsBuilder!)
                             : more,

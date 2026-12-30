@@ -951,7 +951,7 @@ class _MermaidState extends State<StarryMermaidBlock> {
                     itemBuilder: (context) => [
                       PopupMenuItem(
                         value: StarryMermaidAction.copyCode,
-                        height: t.controlMetrics.minTouchTarget,
+                        height: 34,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -964,7 +964,7 @@ class _MermaidState extends State<StarryMermaidBlock> {
                       PopupMenuItem(
                         value: StarryMermaidAction.copyImage,
                         enabled: scene != null,
-                        height: t.controlMetrics.minTouchTarget,
+                        height: 34,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -977,7 +977,7 @@ class _MermaidState extends State<StarryMermaidBlock> {
                       PopupMenuItem(
                         value: StarryMermaidAction.downloadImage,
                         enabled: scene != null,
-                        height: t.controlMetrics.minTouchTarget,
+                        height: 34,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [

@@ -199,11 +199,11 @@ class _MasonryGrid extends SliverMasonryGrid {
   @override
   RenderSliverMasonryGrid createRenderObject(BuildContext context) =>
       _RenderMasonryGrid(
-        onVisibleItemsChanged,
         childManager: context as SliverMultiBoxAdaptorElement,
         gridDelegate: gridDelegate,
         mainAxisSpacing: mainAxisSpacing,
         crossAxisSpacing: crossAxisSpacing,
+        onVisibleItemsChanged: onVisibleItemsChanged,
       );
 
   @override
@@ -217,12 +217,12 @@ class _MasonryGrid extends SliverMasonryGrid {
 }
 
 class _RenderMasonryGrid extends RenderSliverMasonryGrid {
-  _RenderMasonryGrid(
-    this._onVisibleItemsChanged, {
+  _RenderMasonryGrid({
     required super.childManager,
     required super.gridDelegate,
     required super.mainAxisSpacing,
     required super.crossAxisSpacing,
+    required this._onVisibleItemsChanged,
   });
 
   final _deletedColumnEnds = <int, double>{};
