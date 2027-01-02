@@ -11,12 +11,16 @@ class CompactAction extends StatelessWidget {
     required this.onTap,
     this.value,
     this.selected,
+    this.minWidth,
+    this.minHeight,
   });
   final Widget child;
   final String label;
   final String? value;
   final bool? selected;
   final VoidCallback? onTap;
+  final double? minWidth;
+  final double? minHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,10 @@ class CompactAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(t.radius.full),
           overlayColor: StarryStateLayer.overlayColor(t),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: target, minHeight: target),
+            constraints: BoxConstraints(
+              minWidth: minWidth ?? target,
+              minHeight: minHeight ?? target,
+            ),
             child: Center(
               widthFactor: 1,
               heightFactor: 1,

@@ -82,7 +82,7 @@ Widget longSettings(int count, IndexedWidgetBuilder buildRow) =>
 ## 文件树与社区卡片
 
 - 文件树放进已有滚动区时使用 `StarryFileTree`。底部面板或分栏给定高度时使用 `StarryFileTree.viewport`，由它按需创建行。路径用斜杠分隔，完整路径用于读屏。折叠目录保留外部选择，文件名相同时按完整路径区分。
-- 社区卡片里把点赞、评论、转发和分类放进可换行的布局。窄图和大字号下移到正文下方。不要缩放整组操作，测试要量变换后的屏幕区域。操作名称用当前语言，数量由控件播报。
+- 瀑布流卡片（星团/广场）统一采用 `spacing.s3`（12px）外边距基准：`StarryMediaStage` 底部遮罩默认 `fromLTRB(s3, s6, s3, s3)`，卡片内紧凑操作（`StarryMetricButton`、`StarryToggleIconButton`）贴合视觉尺寸渲染以避免 48px 隐形留白破坏边缘对齐。星团信息流操作行单行排布（左侧点赞与评论，右侧分类标签水平居中对齐）。操作名称用当前语言，数量由控件播报。
 - Markdown 与代码块跟随 `DefaultSelectionStyle` 的选区色。上层需要特殊选区对比度时，围绕整块阅读区设置一次。
 
 ## 发布前检查

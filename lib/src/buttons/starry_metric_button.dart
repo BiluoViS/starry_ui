@@ -114,9 +114,13 @@ class StarryMetricButton extends StatelessWidget {
       children: <Widget>[
         leading,
         SizedBox(width: t.spacing.s1),
-        Text(
-          fmt(count),
-          style: t.typography.bodySmall.textStyle.copyWith(color: ink),
+        Flexible(
+          child: Text(
+            fmt(count),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.typography.bodySmall.textStyle.copyWith(color: ink),
+          ),
         ),
       ],
     );
@@ -132,6 +136,8 @@ class StarryMetricButton extends StatelessWidget {
       label: semanticLabel,
       value: fmt(count),
       selected: active,
+      minWidth: 0,
+      minHeight: 0,
       onTap: interactive ? onTap : null,
       child: content,
     );

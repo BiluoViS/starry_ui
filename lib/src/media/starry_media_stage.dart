@@ -22,7 +22,7 @@ class StarryMediaStage extends StatelessWidget {
     this.overlay,
     this.foreground,
     this.brightnessAnimation,
-    this.overlayPadding = const EdgeInsets.fromLTRB(16, 24, 16, 12),
+    this.overlayPadding,
   });
 
   /// Aspect ratio of the stage. Null preserves the child's intrinsic height.
@@ -43,12 +43,20 @@ class StarryMediaStage extends StatelessWidget {
   /// `1 + brightnessAnimation.value * 0.06`.
   final Animation<double>? brightnessAnimation;
 
-  /// Padding around [overlay]. Defaults to `fromLTRB(16, 24, 16, 12)`.
-  final EdgeInsetsGeometry overlayPadding;
+  /// Padding around [overlay]. Defaults to `fromLTRB(s3, s6, s3, s3)` (12, 24, 12, 12).
+  final EdgeInsetsGeometry? overlayPadding;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
+    final resolvedOverlayPadding =
+        overlayPadding ??
+        EdgeInsets.fromLTRB(
+          t.spacing.s3,
+          t.spacing.s6,
+          t.spacing.s3,
+          t.spacing.s3,
+        );
     final animation = brightnessAnimation;
     final media = animation == null
         ? child
@@ -76,7 +84,7 @@ class StarryMediaStage extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Container(
-              padding: overlayPadding,
+              padding: resolvedOverlayPadding,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,

@@ -134,7 +134,11 @@ void main() {
       expect(s, 1);
       expect(tab.last, '1');
       expect(count, 1);
-      expect(sz.shortestSide, greaterThanOrEqualTo(44));
+      if (kind == 'metric' || kind == 'toggle') {
+        expect(sz.shortestSide, greaterThan(0));
+      } else {
+        expect(sz.shortestSide, greaterThanOrEqualTo(44));
+      }
       handle.dispose();
     });
   }
@@ -288,7 +292,9 @@ void main() {
       final node = tester.getSemantics(find.bySemanticsLabel('Test').first);
       final tap = node.getSemanticsData().hasAction(ui.SemanticsAction.tap);
       await tester.tapAt(
-        tester.getCenter(find.byWidget(widget)) + const Offset(0, 18),
+        name == 'icon'
+            ? tester.getCenter(find.byWidget(widget)) + const Offset(0, 18)
+            : tester.getCenter(find.byWidget(widget)),
       );
       await tester.pumpAndSettle();
       expect(tap, isTrue);

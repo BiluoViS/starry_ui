@@ -31,11 +31,6 @@ StarryTokens _tokens(WidgetTester tester, Finder anchor) {
   return Theme.of(ctx).extension<StarryTokens>()!;
 }
 
-double _verticalCenter(WidgetTester tester, Finder finder) {
-  final rect = tester.getRect(finder);
-  return rect.top + rect.height / 2;
-}
-
 bool _widgetbookTreeContainsName(WidgetbookNode node, String name) {
   if (node.name == name) return true;
   if (node is WidgetbookFolder) {
@@ -231,7 +226,7 @@ void main() {
   });
 
   group('StarryToggleIconButton', () {
-    testWidgets('unselected shows base glyph on the neutral surface', (
+    testWidgets('unselected shows base glyph without backdrop container', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -249,16 +244,11 @@ void main() {
       expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
       final icon = tester.widget<Icon>(find.byIcon(Icons.bookmark_border));
       expect(icon.color, t.semantic.textTertiary);
-      final container = tester.widget<AnimatedContainer>(
-        find.byType(AnimatedContainer),
-      );
-      expect(
-        (container.decoration! as BoxDecoration).color,
-        t.semantic.surfaceVariant,
-      );
+      expect(icon.shadows, isNull);
+      expect(find.byType(AnimatedContainer), findsNothing);
     });
 
-    testWidgets('selected swaps glyph AND tints the background brand', (
+    testWidgets('selected swaps glyph and tints foreground brand', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -277,13 +267,43 @@ void main() {
       expect(find.byIcon(Icons.bookmark_border), findsNothing);
       final icon = tester.widget<Icon>(find.byIcon(Icons.bookmark));
       expect(icon.color, t.semantic.brand);
-      final container = tester.widget<AnimatedContainer>(
-        find.byType(AnimatedContainer),
+      expect(icon.shadows, isNull);
+      expect(find.byType(AnimatedContainer), findsNothing);
+    });
+
+    testWidgets('onMedia only applies shadow when selected', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StarryToggleIconButton(
+            icon: Icons.bookmark_border,
+            selectedIcon: Icons.bookmark,
+            selected: false,
+            onMedia: true,
+            tooltip: 'Bookmark',
+            onChanged: (_) {},
+          ),
+        ),
       );
-      expect(
-        (container.decoration! as BoxDecoration).color,
-        t.semantic.brand.withValues(alpha: 0.10),
+      final unselectedIcon = tester.widget<Icon>(
+        find.byIcon(Icons.bookmark_border),
       );
+      expect(unselectedIcon.shadows, isNull);
+
+      await tester.pumpWidget(
+        _host(
+          StarryToggleIconButton(
+            icon: Icons.bookmark_border,
+            selectedIcon: Icons.bookmark,
+            selected: true,
+            onMedia: true,
+            tooltip: 'Bookmark',
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      final selectedIcon = tester.widget<Icon>(find.byIcon(Icons.bookmark));
+      expect(selectedIcon.shadows, isNotNull);
+      expect(selectedIcon.shadows, isNotEmpty);
     });
 
     testWidgets('disabled uses the disabled ink and no gesture callback', (
