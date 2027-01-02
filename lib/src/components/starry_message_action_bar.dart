@@ -105,6 +105,9 @@ class StarryMessageActionBar extends StatefulWidget {
     this.revealed = true,
     this.floating = false,
     this.menuOnly = false,
+    this.respectTouchReveal = false,
+    this.availableWidth,
+    this.availableHeight,
   });
 
   final List<StarryMessageActionItem> items;
@@ -119,6 +122,15 @@ class StarryMessageActionBar extends StatefulWidget {
 
   /// A compact surface can retain a keyboard/context menu anchor only.
   final bool menuOnly;
+
+  /// When true, touch platforms follow [revealed] instead of forcing the bar
+  /// visible on every historical message (AD09).
+  final bool respectTouchReveal;
+
+  /// Optional precomputed bounds from the parent row, avoiding a per-message
+  /// nested [LayoutBuilder] when the caller already sizes the strip.
+  final double? availableWidth;
+  final double? availableHeight;
 
   @override
   State<StarryMessageActionBar> createState() => _StarryMessageActionBarState();
@@ -512,7 +524,7 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
         _menuOpen ||
         _detailsOpen ||
         _pending != null ||
-        touchPlatform ||
+        (!widget.respectTouchReveal && touchPlatform) ||
         MediaQuery.accessibleNavigationOf(context);
     final needsLargeTargets =
         touchPlatform || MediaQuery.accessibleNavigationOf(context);
@@ -553,279 +565,310 @@ class _StarryMessageActionBarState extends State<StarryMessageActionBar> {
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : t.motion.durationShort,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.hasBoundedWidth
-                    ? constraints.maxWidth
-                    : MediaQuery.sizeOf(context).width;
-                final gap = needsLargeTargets ? t.spacing.s2 : t.spacing.s0;
-                final cancel = MaterialLocalizations.of(
-                  context,
-                ).cancelButtonLabel;
-                final stamp = widget.timestamp;
-                final actions = <Widget>[];
-                final choices =
-                    _confirmation?.choices ??
-                    const <StarryMessageActionChoice>[];
-                final details = widget.items
-                    .where((i) => i.detailsBuilder != null)
-                    .firstOrNull;
-                final cellHeight =
-                    widget.floating && constraints.hasBoundedHeight
-                    ? math.min(target, constraints.maxHeight)
-                    : target;
-                Widget cell(double width, Widget child) =>
-                    SizedBox(width: width, height: cellHeight, child: child);
-                Widget choiceButton(
-                  StarryMessageActionChoice choice,
-                  double maxWidth,
-                ) => cell(
-                  math.min(
-                    maxWidth,
-                    math.max(
-                      target,
-                      _textWidth(choice.label, style) +
-                          t.controlMetrics.iconSm +
-                          3 * t.spacing.s1,
-                    ),
-                  ),
-                  _labeled(
-                    icon: Icons.check_rounded,
-                    text: maxWidth >= target ? choice.label : null,
-                    label: choice.label,
-                    style: choice.destructive
-                        ? style.copyWith(color: t.semantic.errorStrong)
-                        : style,
-                    onPressed: () => unawaited(
-                      _loadConfirmation(choice.onPressed, submitting: true),
-                    ),
-                  ),
-                );
-                if (_pending != null && !widget.floating) {
-                  final cancelWidth = math.min(target, width / 2);
-                  final okWidth = math.max(0.0, width - cancelWidth - gap);
-                  if (choices.isNotEmpty) {
-                    actions.add(choiceButton(choices.first, okWidth));
-                  } else {
-                    actions.add(
-                      cell(
-                        math.min(target, okWidth),
-                        Center(
-                          child: SizedBox.square(
-                            dimension: t.controlMetrics.iconSm,
-                            child: const CircularProgressIndicator.adaptive(),
-                          ),
-                        ),
+            child: Builder(
+              builder: (context) {
+                Widget buildStrip(
+                  BuildContext context, {
+                  required double? maxWidth,
+                  required double? maxHeight,
+                }) {
+                  final hasBoundedHeight =
+                      maxHeight != null && maxHeight.isFinite;
+                  final width = maxWidth != null && maxWidth.isFinite
+                      ? maxWidth
+                      : MediaQuery.sizeOf(context).width;
+                  final gap = needsLargeTargets ? t.spacing.s2 : t.spacing.s0;
+                  final cancel = MaterialLocalizations.of(
+                    context,
+                  ).cancelButtonLabel;
+                  final stamp = widget.timestamp;
+                  final actions = <Widget>[];
+                  final choices =
+                      _confirmation?.choices ??
+                      const <StarryMessageActionChoice>[];
+                  final details = widget.items
+                      .where((i) => i.detailsBuilder != null)
+                      .firstOrNull;
+                  final cellHeight = widget.floating && hasBoundedHeight
+                      ? math.min(target, maxHeight)
+                      : target;
+                  Widget cell(double width, Widget child) =>
+                      SizedBox(width: width, height: cellHeight, child: child);
+                  Widget choiceButton(
+                    StarryMessageActionChoice choice,
+                    double maxWidth,
+                  ) => cell(
+                    math.min(
+                      maxWidth,
+                      math.max(
+                        target,
+                        _textWidth(choice.label, style) +
+                            t.controlMetrics.iconSm +
+                            3 * t.spacing.s1,
                       ),
-                    );
-                  }
-                  actions.add(
-                    cell(
-                      cancelWidth,
-                      _labeled(
-                        icon: Icons.close_rounded,
-                        label: cancel,
-                        style: style,
-                        focusNode: _cancelFocus,
-                        onPressed: _submitting
-                            ? null
-                            : () => setState(_clearConfirmation),
+                    ),
+                    _labeled(
+                      icon: Icons.check_rounded,
+                      text: maxWidth >= target ? choice.label : null,
+                      label: choice.label,
+                      style: choice.destructive
+                          ? style.copyWith(color: t.semantic.errorStrong)
+                          : style,
+                      onPressed: () => unawaited(
+                        _loadConfirmation(choice.onPressed, submitting: true),
                       ),
                     ),
                   );
-                } else {
-                  final inline = widget.items
-                      .where((item) => !item.overflowOnly)
-                      .toList();
-                  final hidden = widget.items
-                      .where((item) => item.overflowOnly)
-                      .map((item) => item.id)
-                      .toSet();
-                  final stampWidth = stamp == null
-                      ? 0.0
-                      : math.min(
-                          _textWidth(stamp, style),
-                          math.max(
-                            0.0,
-                            width - (widget.items.isEmpty ? 0 : target + gap),
-                          ),
-                        );
-                  double itemWidth(StarryMessageActionItem i) =>
-                      i.inlineLabel == null
-                      ? target
-                      : math.max(
-                          target,
-                          _textWidth(i.inlineLabel!, style) +
-                              labeledGlyph +
-                              3 * t.spacing.s1,
-                        );
-                  final widths = {
-                    for (final item in inline) item.id: itemWidth(item),
-                  };
-                  double occupied =
-                      widths.values.fold(0.0, (a, b) => a + b) +
-                      stampWidth +
-                      (hidden.isEmpty ? 0 : target);
-                  int cells =
-                      inline.length +
-                      (hidden.isEmpty ? 0 : 1) +
-                      (stampWidth == 0 ? 0 : 1);
-                  while (inline.isNotEmpty &&
-                      occupied + math.max(0, cells - 1) * gap > width) {
-                    final last = inline.removeLast();
-                    occupied -= widths[last.id]!;
-                    cells--;
-                    if (hidden.isEmpty) {
-                      occupied += target;
-                      cells++;
-                    }
-                    hidden.add(last.id);
-                  }
-                  _menuIds = hidden;
-                  if (_menuOpen) {
-                    final epoch = ++_layoutEpoch;
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && _menuOpen && epoch == _layoutEpoch) {
-                        _overflow.value = _surfaceItems();
-                      }
-                    });
-                  }
-                  Widget? time;
-                  if (stamp != null && stampWidth > 0) {
-                    time = cell(
-                      stampWidth,
-                      Align(
-                        alignment: Alignment.center,
-                        child: Tooltip(
-                          message: stamp,
-                          excludeFromSemantics: true,
-                          child: Text(
-                            stamp,
-                            style: style,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  if (widget.alignEnd && time != null) actions.add(time);
-                  for (final i in inline) {
-                    final fire = !i.enabled
-                        ? null
-                        : () => unawaited(_activate(i.id));
-                    final button = i.inlineLabel == null
-                        ? _icon(i.icon, i.label, fire, plainGlyph)
-                        : _labeled(
-                            icon: i.icon,
-                            text: i.inlineLabel!,
-                            glyphSize: labeledGlyph,
-                            label: i.label,
-                            style: !i.enabled
-                                ? style.copyWith(color: t.semantic.textDisabled)
-                                : style,
-                            onPressed: fire,
-                          );
-                    actions.add(
-                      KeyedSubtree(
-                        key: ValueKey(i.id),
-                        child: cell(
-                          widths[i.id]!,
-                          i == details
-                              ? _detailAnchor(button, details!.detailsBuilder!)
-                              : button,
-                        ),
-                      ),
-                    );
-                  }
-                  if (!widget.alignEnd && time != null) actions.add(time);
-                  if (hidden.isNotEmpty) {
-                    final more = Builder(
-                      builder: (anchor) => _icon(
-                        Icons.more_horiz_rounded,
-                        widget.moreLabel,
-                        () => unawaited(_openMenu(anchor)),
-                        plainGlyph,
-                      ),
-                    );
-                    actions.add(
-                      cell(
-                        math.min(target, width),
-                        details != null && hidden.contains(details.id)
-                            ? _detailAnchor(more, details.detailsBuilder!)
-                            : more,
-                      ),
-                    );
-                  }
-                }
-                final confirmation = _confirmation;
-                final title = confirmation?.title;
-                final hint = confirmation?.hint;
-                final hintBody =
-                    title == null && hint == null && choices.length <= 1
-                    ? null
-                    : Padding(
-                        padding: EdgeInsets.only(
-                          top: t.spacing.s1,
-                          bottom: t.spacing.s1,
-                        ),
-                        child: Semantics(
-                          container: true,
-                          liveRegion: true,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: widget.alignEnd
-                                ? CrossAxisAlignment.end
-                                : CrossAxisAlignment.start,
-                            children: [
-                              if (title != null) Text(title, style: style),
-                              if (hint != null) Text(hint, style: style),
-                              if (choices.length > 1)
-                                Wrap(
-                                  spacing: gap,
-                                  runSpacing: gap,
-                                  children: [
-                                    for (final choice in choices.skip(1))
-                                      choiceButton(choice, width),
-                                  ],
-                                ),
-                            ],
+                  if (_pending != null && !widget.floating) {
+                    final cancelWidth = math.min(target, width / 2);
+                    final okWidth = math.max(0.0, width - cancelWidth - gap);
+                    if (choices.isNotEmpty) {
+                      actions.add(choiceButton(choices.first, okWidth));
+                    } else {
+                      actions.add(
+                        cell(
+                          math.min(target, okWidth),
+                          Center(
+                            child: SizedBox.square(
+                              dimension: t.controlMetrics.iconSm,
+                              child: const CircularProgressIndicator.adaptive(),
+                            ),
                           ),
                         ),
                       );
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: widget.alignEnd
-                      ? CrossAxisAlignment.end
-                      : CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: cellHeight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: widget.alignEnd
-                            ? MainAxisAlignment.end
-                            : MainAxisAlignment.start,
-                        children: [
-                          for (var n = 0; n < actions.length; n++) ...[
-                            if (n > 0) SizedBox(width: gap),
-                            actions[n],
-                          ],
-                        ],
+                    }
+                    actions.add(
+                      cell(
+                        cancelWidth,
+                        _labeled(
+                          icon: Icons.close_rounded,
+                          label: cancel,
+                          style: style,
+                          focusNode: _cancelFocus,
+                          onPressed: _submitting
+                              ? null
+                              : () => setState(_clearConfirmation),
+                        ),
                       ),
-                    ),
-                    if (hintBody != null)
-                      if (constraints.hasBoundedHeight)
-                        Flexible(
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: hintBody,
+                    );
+                  } else {
+                    final inline = widget.items
+                        .where((item) => !item.overflowOnly)
+                        .toList();
+                    final hidden = widget.items
+                        .where((item) => item.overflowOnly)
+                        .map((item) => item.id)
+                        .toSet();
+                    final stampWidth = stamp == null
+                        ? 0.0
+                        : math.min(
+                            _textWidth(stamp, style),
+                            math.max(
+                              0.0,
+                              width - (widget.items.isEmpty ? 0 : target + gap),
+                            ),
+                          );
+                    double itemWidth(StarryMessageActionItem i) =>
+                        i.inlineLabel == null
+                        ? target
+                        : math.max(
+                            target,
+                            _textWidth(i.inlineLabel!, style) +
+                                labeledGlyph +
+                                3 * t.spacing.s1,
+                          );
+                    final widths = {
+                      for (final item in inline) item.id: itemWidth(item),
+                    };
+                    double occupied =
+                        widths.values.fold(0.0, (a, b) => a + b) +
+                        stampWidth +
+                        (hidden.isEmpty ? 0 : target);
+                    int cells =
+                        inline.length +
+                        (hidden.isEmpty ? 0 : 1) +
+                        (stampWidth == 0 ? 0 : 1);
+                    while (inline.isNotEmpty &&
+                        occupied + math.max(0, cells - 1) * gap > width) {
+                      final last = inline.removeLast();
+                      occupied -= widths[last.id]!;
+                      cells--;
+                      if (hidden.isEmpty) {
+                        occupied += target;
+                        cells++;
+                      }
+                      hidden.add(last.id);
+                    }
+                    _menuIds = hidden;
+                    if (_menuOpen) {
+                      final epoch = ++_layoutEpoch;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && _menuOpen && epoch == _layoutEpoch) {
+                          _overflow.value = _surfaceItems();
+                        }
+                      });
+                    }
+                    Widget? time;
+                    if (stamp != null && stampWidth > 0) {
+                      time = cell(
+                        stampWidth,
+                        Align(
+                          alignment: Alignment.center,
+                          child: Tooltip(
+                            message: stamp,
+                            excludeFromSemantics: true,
+                            child: Text(
+                              stamp,
+                              style: style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        )
-                      else
-                        hintBody,
-                  ],
+                        ),
+                      );
+                    }
+                    if (widget.alignEnd && time != null) actions.add(time);
+                    for (final i in inline) {
+                      final fire = !i.enabled
+                          ? null
+                          : () => unawaited(_activate(i.id));
+                      final button = i.inlineLabel == null
+                          ? _icon(i.icon, i.label, fire, plainGlyph)
+                          : _labeled(
+                              icon: i.icon,
+                              text: i.inlineLabel!,
+                              glyphSize: labeledGlyph,
+                              label: i.label,
+                              style: !i.enabled
+                                  ? style.copyWith(
+                                      color: t.semantic.textDisabled,
+                                    )
+                                  : style,
+                              onPressed: fire,
+                            );
+                      actions.add(
+                        KeyedSubtree(
+                          key: ValueKey(i.id),
+                          child: cell(
+                            widths[i.id]!,
+                            i == details
+                                ? _detailAnchor(
+                                    button,
+                                    details!.detailsBuilder!,
+                                  )
+                                : button,
+                          ),
+                        ),
+                      );
+                    }
+                    if (!widget.alignEnd && time != null) actions.add(time);
+                    if (hidden.isNotEmpty) {
+                      final more = Builder(
+                        builder: (anchor) => _icon(
+                          Icons.more_horiz_rounded,
+                          widget.moreLabel,
+                          () => unawaited(_openMenu(anchor)),
+                          plainGlyph,
+                        ),
+                      );
+                      actions.add(
+                        cell(
+                          math.min(target, width),
+                          details != null && hidden.contains(details.id)
+                              ? _detailAnchor(more, details.detailsBuilder!)
+                              : more,
+                        ),
+                      );
+                    }
+                  }
+                  final confirmation = _confirmation;
+                  final title = confirmation?.title;
+                  final hint = confirmation?.hint;
+                  final hintBody =
+                      title == null && hint == null && choices.length <= 1
+                      ? null
+                      : Padding(
+                          padding: EdgeInsets.only(
+                            top: t.spacing.s1,
+                            bottom: t.spacing.s1,
+                          ),
+                          child: Semantics(
+                            container: true,
+                            liveRegion: true,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: widget.alignEnd
+                                  ? CrossAxisAlignment.end
+                                  : CrossAxisAlignment.start,
+                              children: [
+                                if (title != null) Text(title, style: style),
+                                if (hint != null) Text(hint, style: style),
+                                if (choices.length > 1)
+                                  Wrap(
+                                    spacing: gap,
+                                    runSpacing: gap,
+                                    children: [
+                                      for (final choice in choices.skip(1))
+                                        choiceButton(choice, width),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: widget.alignEnd
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: cellHeight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: widget.alignEnd
+                              ? MainAxisAlignment.end
+                              : MainAxisAlignment.start,
+                          children: [
+                            for (var n = 0; n < actions.length; n++) ...[
+                              if (n > 0) SizedBox(width: gap),
+                              actions[n],
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (hintBody != null)
+                        if (hasBoundedHeight)
+                          Flexible(
+                            child: SingleChildScrollView(
+                              primary: false,
+                              child: hintBody,
+                            ),
+                          )
+                        else
+                          hintBody,
+                    ],
+                  );
+                }
+
+                if (widget.availableWidth != null) {
+                  return buildStrip(
+                    context,
+                    maxWidth: widget.availableWidth,
+                    maxHeight: widget.availableHeight,
+                  );
+                }
+                return LayoutBuilder(
+                  builder: (context, constraints) => buildStrip(
+                    context,
+                    maxWidth: constraints.hasBoundedWidth
+                        ? constraints.maxWidth
+                        : null,
+                    maxHeight: constraints.hasBoundedHeight
+                        ? constraints.maxHeight
+                        : null,
+                  ),
                 );
               },
             ),
