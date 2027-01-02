@@ -39,15 +39,39 @@ class StarryDisclosureTrigger extends StatefulWidget {
 
 class _StarryDisclosureTriggerState extends State<StarryDisclosureTrigger> {
   bool _focused = false;
+  late FocusHighlightMode _highlightMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightMode = FocusManager.instance.highlightMode;
+    FocusManager.instance.addHighlightModeListener(_handleHighlightModeChange);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(
+      _handleHighlightModeChange,
+    );
+    super.dispose();
+  }
+
+  void _handleHighlightModeChange(FocusHighlightMode mode) {
+    if (_highlightMode != mode && mounted) {
+      setState(() => _highlightMode = mode);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<StarryTokens>()!;
+    final showFocusRing =
+        _focused && _highlightMode == FocusHighlightMode.traditional;
     final body = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: widget.radius,
-        border: _focused
+        border: showFocusRing
             ? Border.all(
                 color: t.semantic.brandStrong,
                 width: t.controlMetrics.focusBorderWidth,

@@ -357,7 +357,14 @@ class _StarryDropdownState<T> extends State<StarryDropdown<T>>
       _animate();
     }
     widget.onExpansionChanged?.call(next);
-    if (!next) _focusNode.requestFocus();
+    if (!next) {
+      if (FocusManager.instance.highlightMode ==
+          FocusHighlightMode.traditional) {
+        _focusNode.requestFocus();
+      } else {
+        _focusNode.unfocus();
+      }
+    }
     if (!next) _pendingFocusValue = null;
   }
 
