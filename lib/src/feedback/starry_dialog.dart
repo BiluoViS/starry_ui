@@ -293,11 +293,11 @@ class StarryDialog extends StatelessWidget {
             child: scrollable
                 ? SingleChildScrollView(
                     primary: false,
-                    padding: EdgeInsets.symmetric(horizontal: gap),
+                    padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
                     child: body,
                   )
                 : Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap),
+                    padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
                     child: body,
                   ),
           ),
